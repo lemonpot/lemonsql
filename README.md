@@ -40,9 +40,11 @@ phpMyAdmin is powerful, but it was designed in a different era of the web. **Lem
 
 - A dedicated **chat view** where Claude works as an agent: it lists tables, inspects structures, runs queries and iterates until it has an answer.
 - **Every step is visible**: each tool call shows its SQL, a live results grid and timing, with buttons to open it in the editor or copy it.
-- **Built-in charts** (bar, line, pie) rendered from real query results.
+- **Built-in charts** rendered from real query results: bar, horizontal bar (rankings), stacked bar, line, area, pie and scatter.
+- **Attach images and files**: paste a screenshot, drag and drop, or use the paperclip to add images, PDFs and text files (CSV, JSON, SQL…). Claude can compare them with your data, extract values or write the SQL to load them.
+- **Focused on your data**: the assistant only talks about your databases, queries, administration and privileges. It can bring in general knowledge (economy, well-known events) to explain your numbers, but declines unrelated conversations.
 - **Human in the loop**: any statement that changes data or structure pauses and waits for your explicit approval (with extra warnings for dangerous ones).
-- Conversations are kept in your browser history; stop a run at any time.
+- Conversations are kept in your browser history (attachments are not stored there); stop a run at any time.
 
 ### Data grid
 - Spreadsheet-like grid with **inline editing** (double-click a cell), add/delete rows, set `NULL`, copy a value or a row as JSON.
@@ -105,11 +107,11 @@ $cfg['blowfish_secret'] = sodium_hex2bin('<64 hex characters>');
 
 $cfg['Servers'][$i]['host'] = 'localhost';
 
-// Optional: a server-wide Claude key. Leave empty so each user sets their own key in the AI settings.
+// Anthropic API key for the AI features. Only the administrator sets it; empty = AI disabled.
 $cfg['AiApiKey'] = '';
 ```
 
-Serve the folder with your web server (Apache, Nginx + PHP-FPM, …), open it in the browser and log in with any MySQL user. Open **AI settings** (gear icon) to paste your Anthropic API key and pick the chat and autocomplete models.
+Serve the folder with your web server (Apache, Nginx + PHP-FPM, …), open it in the browser and log in with any MySQL user. Users can't enter their own API key; in **AI settings** (gear icon) they pick the chat and autocomplete models.
 
 > All dependencies are bundled (`vendor/`), so no Composer or build step is needed. The frontend is plain ES modules.
 
@@ -130,8 +132,8 @@ Serve the folder with your web server (Apache, Nginx + PHP-FPM, …), open it in
 
 - The app runs **after phpMyAdmin's authentication**; every query uses the logged-in MySQL account, so users can only see and change what their privileges allow.
 - Write operations proposed by the assistant always require explicit approval.
-- Claude is called from your server. A per-user API key is stored in the user's browser; a server-wide key stays in `config.inc.php`.
-- **What is sent to Anthropic** (only when AI features are used and an API key is configured): the names of the databases you can access, the schema of the selected database (table and column names and types), your chat messages, the SQL you are editing, and the results of the queries the assistant runs (rows included). Data is processed under [Anthropic's terms and privacy policy](https://www.anthropic.com/legal). Do not enable the AI features on databases whose data you are not allowed to share with a third-party processor (personal data, regulated data, etc.).
+- Claude is called from your server. The API key lives only in `config.inc.php` and is never sent to the browser; users cannot set their own.
+- **What is sent to Anthropic** (only when AI features are used and an API key is configured): the names of the databases you can access, the schema of the selected database (table and column names and types), your chat messages and the images or files you attach to them, the SQL you are editing, and the results of the queries the assistant runs (rows included). Data is processed under [Anthropic's terms and privacy policy](https://www.anthropic.com/legal). Do not enable the AI features on databases whose data you are not allowed to share with a third-party processor (personal data, regulated data, etc.).
 - Without an API key, nothing leaves your server.
 
 ## Project layout

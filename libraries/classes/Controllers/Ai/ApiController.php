@@ -200,11 +200,11 @@ final class ApiController extends AbstractController
                 );
 
             case 'models':
-                return $this->claude($payload)->models();
+                return $this->claude()->models();
 
             case 'chat':
                 return $this->assistant()->chat(
-                    $this->claude($payload),
+                    $this->claude(),
                     $this->model($payload),
                     is_array($payload['messages'] ?? null) ? $payload['messages'] : [],
                     $db
@@ -220,7 +220,7 @@ final class ApiController extends AbstractController
 
             case 'complete':
                 return $this->assistant()->complete(
-                    $this->claude($payload),
+                    $this->claude(),
                     $this->model($payload),
                     $this->string($payload, 'prefix'),
                     $this->string($payload, 'suffix'),
@@ -229,7 +229,7 @@ final class ApiController extends AbstractController
 
             case 'generate':
                 return $this->assistant()->generate(
-                    $this->claude($payload),
+                    $this->claude(),
                     $this->model($payload),
                     $this->string($payload, 'instruction'),
                     $this->string($payload, 'sql'),
@@ -320,13 +320,13 @@ final class ApiController extends AbstractController
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * Only the administrator can enable the AI, with $cfg['AiApiKey']; users never send a key.
      */
-    private function claude(array $payload): Claude
+    private function claude(): Claude
     {
-        $serverKey = $GLOBALS['cfg']['AiApiKey'] ?? '';
+        $key = $GLOBALS['cfg']['AiApiKey'] ?? '';
 
-        return new Claude(is_string($serverKey) && $serverKey !== '' ? $serverKey : $this->string($payload, 'apiKey'));
+        return new Claude(is_string($key) ? $key : '');
     }
 
     /**

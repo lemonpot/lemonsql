@@ -17,7 +17,7 @@ $cfg['blowfish_secret'] = ''; /* YOU MUST FILL IN THIS FOR COOKIE AUTH! */
 
 /**
  * LemonSQL AI features (Claude).
- * Optional server-wide Anthropic API key. When empty, each user sets their own key in the AI settings panel.
+ * Anthropic API key. Only the administrator sets it here (users cannot enter their own); empty = AI disabled.
  */
 $cfg['AiApiKey'] = '';
 

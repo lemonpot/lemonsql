@@ -274,7 +274,7 @@ function renderTabbar() {
     el.append(h('button', { type: 'button', class: 'tab-close', title: 'Cerrar', html: icon('x'), onclick: (e) => { e.stopPropagation(); closeTab(tab); } }));
     el.addEventListener('mousedown', (e) => {
       if (e.button === 1) { e.preventDefault(); closeTab(tab); }
-      if (e.button === 0) activateTab(tab);
+      if (e.button === 0 && !e.target.closest('.tab-close')) activateTab(tab);
     });
     return el;
   }), h('button', { type: 'button', class: 'icon-btn tab-add', title: 'Nueva consulta', html: icon('plus'), onclick: () => openQuery() }));
@@ -443,7 +443,7 @@ async function boot() {
     showWelcome();
   }
   if (hasApiKey() && !settings.chatModel) {
-    api('models', { apiKey: settings.apiKey }).then((models) => {
+    api('models').then((models) => {
       store('models', models);
       pickModels(models);
     }).catch(() => {});

@@ -1,6 +1,6 @@
 // Query tab: SQL editor on top, results below.
 
-import { api, aiParams, hasApiKey } from './api.js';
+import { api, aiParams, hasApiKey, AI_DISABLED } from './api.js';
 import { createEditor } from './editor.js';
 import { Grid } from './grid.js';
 import { h, icon, esc, toast, confirmDialog, statementAt, makeResizer, download, copyText, menu, store, fmtRows, timeAgo, mod } from './util.js';
@@ -205,8 +205,7 @@ export class QueryTab {
 
   openPrompt() {
     if (!hasApiKey()) {
-      toast('Configura tu API key de Claude para usar la IA.', 'info');
-      this.app.openSettings();
+      toast(AI_DISABLED, 'info');
       return;
     }
     if (this.prompt) { this.prompt.querySelector('input').focus(); return; }

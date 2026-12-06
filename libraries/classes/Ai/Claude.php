@@ -40,7 +40,7 @@ final class Claude
     public function __construct(string $apiKey)
     {
         if ($apiKey === '') {
-            throw new RuntimeException('Falta la API key de Claude. Configúrala en Ajustes.');
+            throw new RuntimeException('La IA no está habilitada: el administrador debe definir $cfg[\'AiApiKey\'] en config.inc.php.');
         }
 
         $this->apiKey = $apiKey;

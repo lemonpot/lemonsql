@@ -1,13 +1,21 @@
 // Agentic chat: Claude decides which tools to call; the browser runs the loop and asks approval for writes.
 
-import { api, aiParams, hasApiKey } from './api.js';
+import { api, aiParams, hasApiKey, AI_DISABLED } from './api.js';
 import { Grid } from './grid.js';
 import { renderChart } from './chart.js';
-import { h, icon, esc, markdown, highlightSql, copyText, store, menu, timeAgo, toast, confirmDialog, fmtNumber, fmtRows } from './util.js';
+import { h, icon, esc, markdown, highlightSql, copyText, store, menu, timeAgo, toast, confirmDialog, fmtNumber, fmtRows, fmtBytes } from './util.js';
 
 const MAX_CHATS = 30;
 const MAX_STEPS = 25;
 const STORED_ROWS = 50;
+const MAX_IMAGE_SIDE = 1568;
+const MAX_IMAGE_B64 = 4_500_000;
+const MAX_PDF_BYTES = 8 * 1024 * 1024;
+const MAX_TEXT_CHARS = 100_000;
+const MAX_REQUEST_CHARS = 20_000_000;
+const DIRECT_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const TEXT_FILES = /\.(csv|tsv|txt|json|sql|md|xml|log|ya?ml|html?)$/i;
+const FILE_ACCEPT = 'image/*,.pdf,.csv,.tsv,.txt,.json,.sql,.md,.xml,.log,.yaml,.yml,.html,.htm';
 
 const SUGGESTIONS = [
   ['columns', 'Describe el esquema de esta base de datos y cómo se relacionan las tablas'],
@@ -50,11 +58,43 @@ export class Chat {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); }
     });
     this.input.addEventListener('input', () => this.autosize());
+    this.input.addEventListener('paste', (e) => {
+      const files = [...e.clipboardData.files];
+      if (files.length && !e.clipboardData.types.includes('text/plain')) {
+        e.preventDefault();
+        this.addFiles(files);
+      }
+    });
 
-    this.root.append(h('div', { class: 'chat' }, head, this.scrollEl,
+    this.attachments = [];
+    this.attachEl = h('div', { class: 'attachments hidden' });
+    const fileInput = h('input', { type: 'file', multiple: true, accept: FILE_ACCEPT, hidden: true });
+    fileInput.addEventListener('change', () => {
+      const files = [...fileInput.files];
+      fileInput.value = '';
+      this.addFiles(files);
+    });
+    const attachBtn = h('button', { type: 'button', class: 'attach', title: 'Adjuntar imágenes o archivos (también puedes pegarlos o arrastrarlos)', html: icon('paperclip'), onclick: () => fileInput.click() });
+
+    const chatEl = h('div', { class: 'chat' }, head, this.scrollEl,
       h('div', { class: 'composer-wrap' },
-        h('div', { class: 'composer' }, this.input, this.sendBtn),
-        h('div', { class: 'composer-hint' }, 'Enter para enviar · Shift+Enter nueva línea · Todo se ejecuta con tus permisos MySQL y las consultas que modifican datos piden tu aprobación'))));
+        h('div', { class: 'composer' }, this.attachEl, attachBtn, this.input, this.sendBtn, fileInput),
+        h('div', { class: 'composer-hint' }, 'Enter para enviar · Shift+Enter nueva línea · Pega o arrastra imágenes, PDF o CSV · Todo se ejecuta con tus permisos MySQL y las consultas que modifican datos piden tu aprobación')));
+    chatEl.addEventListener('dragover', (e) => {
+      if (!e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+      chatEl.classList.add('dropping');
+    });
+    chatEl.addEventListener('dragleave', (e) => {
+      if (!chatEl.contains(e.relatedTarget)) chatEl.classList.remove('dropping');
+    });
+    chatEl.addEventListener('drop', (e) => {
+      chatEl.classList.remove('dropping');
+      if (!e.dataTransfer.files.length) return;
+      e.preventDefault();
+      this.addFiles([...e.dataTransfer.files]);
+    });
+    this.root.append(chatEl);
     this.updateDb();
     this.updateComposer();
   }
@@ -69,7 +109,37 @@ export class Chat {
     this.sendBtn.classList.toggle('stop', this.running);
     this.sendBtn.innerHTML = icon(this.running ? 'stop' : 'send');
     this.sendBtn.title = this.running ? 'Detener' : 'Enviar';
-    this.sendBtn.disabled = !this.running && !this.input.value.trim();
+    this.sendBtn.disabled = !this.running && !this.input.value.trim() && !this.attachments.length;
+  }
+
+  async addFiles(files) {
+    for (const file of files) {
+      try {
+        this.attachments.push(await readAttachment(file));
+      } catch (error) {
+        toast(error.message, 'error', 6000);
+      }
+    }
+    this.renderAttachments();
+    this.focus();
+  }
+
+  renderAttachments() {
+    this.attachEl.replaceChildren(...this.attachments.map((file) => h('span', { class: 'attachment', title: file.name },
+      file.url ? h('img', { src: file.url, alt: '' }) : h('span', { html: icon('file') }),
+      h('span', { class: 'attachment-name' }, file.name),
+      h('button', {
+        type: 'button',
+        class: 'attachment-remove',
+        title: 'Quitar',
+        html: icon('x'),
+        onclick: () => {
+          this.attachments.splice(this.attachments.indexOf(file), 1);
+          this.renderAttachments();
+        },
+      }))));
+    this.attachEl.classList.toggle('hidden', !this.attachments.length);
+    this.updateComposer();
   }
 
   updateDb() {
@@ -149,13 +219,14 @@ export class Chat {
         this.renderAssistant(message.content);
         continue;
       }
-      for (const block of toBlocks(message.content)) {
-        if (block.type === 'text') this.renderUser(block.text);
-        if (block.type === 'tool_result') {
-          const card = this.cards.get(block.tool_use_id);
-          if (card) card.setResult(this.current.displays[block.tool_use_id], block.is_error, block.content);
-        }
+      const blocks = toBlocks(message.content);
+      for (const block of blocks) {
+        if (block.type !== 'tool_result') continue;
+        const card = this.cards.get(block.tool_use_id);
+        if (card) card.setResult(this.current.displays[block.tool_use_id], block.is_error, block.content);
       }
+      const own = blocks.filter((block) => block.type !== 'tool_result');
+      if (own.length) this.renderUser(own);
     }
     this.scrollToBottom(true);
   }
@@ -165,6 +236,7 @@ export class Chat {
       h('span', { class: 'brand-logo' }),
       h('h1', {}, '¿Qué quieres saber de tus datos?'),
       h('p', {}, 'El asistente explora el esquema, ejecuta consultas y grafica resultados por ti. Pídele análisis, reportes o cambios: cualquier modificación te pedirá aprobación.'),
+      hasApiKey() ? null : h('div', { class: 'chat-error', style: 'margin-bottom:24px' }, AI_DISABLED),
       h('div', { class: 'suggestions' }, SUGGESTIONS.map(([name, text]) => h('button', {
         type: 'button',
         class: 'suggestion',
@@ -178,9 +250,12 @@ export class Chat {
     if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 240) el.scrollTop = el.scrollHeight;
   }
 
-  renderUser(text) {
+  renderUser(content) {
     this.aiBody = null;
-    this.messagesEl.append(h('div', { class: 'msg-user' }, text));
+    const blocks = toBlocks(content);
+    const files = blocks.filter(isAttachment).map(attachmentPreview);
+    const text = blocks.filter((block) => block.type === 'text' && !isAttachment(block)).map((block) => block.text).join('\n\n');
+    this.messagesEl.append(h('div', { class: 'msg-user' }, files.length ? h('div', { class: 'msg-files' }, files) : null, text));
     this.scrollToBottom(true);
   }
 
@@ -350,25 +425,28 @@ export class Chat {
 
   async submit() {
     const text = this.input.value.trim();
-    if (!text || this.running) return;
+    const files = this.attachments;
+    if ((!text && !files.length) || this.running) return;
     if (!hasApiKey()) {
-      toast('Configura tu API key de Claude para usar el chat.', 'info');
-      this.app.openSettings();
+      toast(AI_DISABLED, 'info');
       return;
     }
     this.input.value = '';
+    this.attachments = [];
+    this.renderAttachments();
     this.autosize();
 
     if (!this.current) {
-      this.current = { id: Date.now().toString(36), title: text.slice(0, 80), messages: [], displays: {}, updated: Date.now() };
+      this.current = { id: Date.now().toString(36), title: (text || files[0].name).slice(0, 80), messages: [], displays: {}, updated: Date.now() };
       this.render();
       this.messagesEl.replaceChildren();
     }
+    const blocks = [...files.map((file) => file.block), ...(text ? [{ type: 'text', text }] : [])];
     const messages = this.current.messages;
     const last = messages[messages.length - 1];
-    if (last && last.role === 'user') last.content = [...toBlocks(last.content), { type: 'text', text }];
-    else messages.push({ role: 'user', content: text });
-    this.renderUser(text);
+    if (last && last.role === 'user') last.content = [...toBlocks(last.content), ...blocks];
+    else messages.push({ role: 'user', content: blocks });
+    this.renderUser(blocks);
     this.save();
 
     this.controller = new AbortController();
@@ -389,6 +467,7 @@ export class Chat {
   async loop() {
     const chat = this.current;
     for (let i = 0; i < MAX_STEPS; i++) {
+      if (JSON.stringify(chat.messages).length > MAX_REQUEST_CHARS) throw new Error('La conversación tiene demasiados adjuntos para enviarla. Empieza un chat nuevo.');
       const thinking = this.renderThinking();
       let response;
       try {
@@ -477,5 +556,84 @@ function compactChat(chat) {
       ? { ...display, results: display.results.map((r) => (r.rows ? { ...r, rows: r.rows.slice(0, STORED_ROWS), truncated: r.truncated || r.rows.length > STORED_ROWS } : r)) }
       : display;
   }
-  return { ...chat, displays };
+  const messages = chat.messages.map((message) => (message.role === 'user' && Array.isArray(message.content)
+    ? { ...message, content: message.content.map((block) => (isAttachment(block) ? { type: 'text', text: `<file name="${attachmentName(block)}" omitted="true">(attachment not kept in the chat history)</file>` } : block)) }
+    : message));
+  return { ...chat, messages, displays };
+}
+
+/* ---------- Attachments ---------- */
+
+function isAttachment(block) {
+  return block.type === 'image' || block.type === 'document' || (block.type === 'text' && block.text.startsWith('<file name="'));
+}
+
+function attachmentName(block) {
+  if (block.type === 'image') return 'imagen';
+  if (block.type === 'document') return block.title || 'documento.pdf';
+  return block.text.match(/^<file name="([^"]*)"/)[1];
+}
+
+function attachmentPreview(block) {
+  if (block.type === 'image') return h('img', { class: 'msg-image', src: `data:${block.source.media_type};base64,${block.source.data}`, alt: '' });
+  const name = attachmentName(block);
+  return h('span', { class: 'attachment', title: name }, h('span', { html: icon('file') }), h('span', { class: 'attachment-name' }, name));
+}
+
+async function readAttachment(file) {
+  const name = (file.name || 'archivo').replace(/["<>]/g, '');
+  if (file.type.startsWith('image/')) {
+    const { mediaType, data } = await readImage(file, name);
+    return { name, url: `data:${mediaType};base64,${data}`, block: { type: 'image', source: { type: 'base64', media_type: mediaType, data } } };
+  }
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+    if (file.size > MAX_PDF_BYTES) throw new Error(`${name}: el PDF pesa ${fmtBytes(file.size)}; el máximo es ${fmtBytes(MAX_PDF_BYTES)}.`);
+    return { name, block: { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await readBase64(file, name) }, title: name } };
+  }
+  if (file.type.startsWith('text/') || TEXT_FILES.test(name)) {
+    const text = await file.text();
+    const cut = text.length > MAX_TEXT_CHARS;
+    return { name, block: { type: 'text', text: `<file name="${name}"${cut ? ' truncated="true"' : ''}>\n${cut ? text.slice(0, MAX_TEXT_CHARS) : text}\n</file>` } };
+  }
+  throw new Error(`${name}: formato no soportado. Adjunta imágenes, PDF o archivos de texto (CSV, JSON, SQL, TXT…). Un Excel puedes guardarlo como CSV.`);
+}
+
+/**
+ * Images go to Claude as base64; large ones are scaled down to the size Claude actually uses.
+ */
+async function readImage(file, name) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(`${name}: no se pudo leer la imagen.`));
+      el.src = url;
+    });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    if (scale === 1 && DIRECT_IMAGE_TYPES.includes(file.type) && file.size * 4 / 3 < MAX_IMAGE_B64) {
+      return { mediaType: file.type, data: await readBase64(file, name) };
+    }
+    const canvas = h('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (file.type === 'image/png') {
+      const data = canvas.toDataURL('image/png').split(',')[1];
+      if (data.length < MAX_IMAGE_B64) return { mediaType: 'image/png', data };
+    }
+    return { mediaType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1] };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function readBase64(file, name) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(new Error(`${name}: no se pudo leer el archivo.`));
+    reader.readAsDataURL(file);
+  });
 }

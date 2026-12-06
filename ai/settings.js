@@ -11,13 +11,11 @@ function choose(models, current, pattern) {
 function fillSelect(select, models, value) {
   const list = models.includes(value) || !value ? models : [value, ...models];
   select.replaceChildren(...list.map((m) => h('option', { value: m, selected: m === value }, m)));
-  if (!list.length) select.append(h('option', { value: '' }, 'Prueba la API key para cargar los modelos'));
+  if (!list.length) select.append(h('option', { value: '' }, config.hasServerKey ? 'Prueba la conexión para cargar los modelos' : 'IA no habilitada'));
 }
 
 export function openSettings(app) {
   let models = store('models') || [];
-  const keyInput = h('input', { class: 'input mono', type: 'password', placeholder: 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
-  keyInput.value = settings.apiKey;
   const status = h('span');
   const chatModel = h('select', { class: 'input' });
   const completeModel = h('select', { class: 'input' });
@@ -40,7 +38,7 @@ export function openSettings(app) {
   async function test() {
     status.innerHTML = '<span class="spinner"></span>';
     try {
-      models = await api('models', { apiKey: keyInput.value.trim() });
+      models = await api('models');
       store('models', models);
       fillSelect(chatModel, models, choose(models, chatModel.value, /sonnet/));
       fillSelect(completeModel, models, choose(models, completeModel.value, /haiku/));
@@ -55,14 +53,11 @@ export function openSettings(app) {
     ? h('div', { class: 'field' },
       h('label', {}, 'API key de Claude'),
       h('div', { class: 'field-row' }, h('span', { class: 'badge ok', html: `${icon('key')}Configurada en el servidor` }), h('button', { type: 'button', class: 'btn btn-sm', onclick: test }, 'Probar conexión'), status),
-      h('div', { class: 'help' }, "El administrador definió $cfg['AiApiKey'] en config.inc.php; no necesitas ingresar una."))
+      h('div', { class: 'help' }, "El administrador definió $cfg['AiApiKey'] en config.inc.php."))
     : h('div', { class: 'field' },
-      h('label', {}, 'API key de Claude (Anthropic)'),
-      h('div', { class: 'field-row' }, keyInput,
-        h('button', { type: 'button', class: 'icon-btn', title: 'Mostrar / ocultar', html: icon('view'), onclick: () => { keyInput.type = keyInput.type === 'password' ? 'text' : 'password'; } }),
-        h('button', { type: 'button', class: 'btn', onclick: test }, 'Probar')),
-      h('div', { class: 'field-row', style: 'margin-top:8px' }, status),
-      h('div', { class: 'help', html: 'Se guarda solo en este navegador y se envía a tu servidor phpMyAdmin, que la usa para llamar a la API de Anthropic. Obtén una en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.' }));
+      h('label', {}, 'API key de Claude'),
+      h('div', { class: 'field-row' }, h('span', { class: 'badge err', html: `${icon('alert')}IA no habilitada` })),
+      h('div', { class: 'help' }, "Solo el administrador puede habilitarla, definiendo $cfg['AiApiKey'] en config.inc.php."));
 
   const body = h('div', {},
     keyField,
@@ -85,7 +80,6 @@ export function openSettings(app) {
         kind: 'primary',
         onClick: (close) => {
           saveSettings({
-            apiKey: keyInput.value.trim(),
             chatModel: chatModel.value,
             completeModel: completeModel.value,
             copilot: copilot.checked,
@@ -96,5 +90,4 @@ export function openSettings(app) {
       },
     ],
   });
-  if (!config.hasServerKey && !settings.apiKey) keyInput.focus();
 }

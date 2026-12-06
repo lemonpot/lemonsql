@@ -5,7 +5,6 @@ import { store } from './util.js';
 export const config = JSON.parse(document.getElementById('pma-config').textContent);
 
 const DEFAULT_SETTINGS = {
-  apiKey: '',
   chatModel: '',
   completeModel: '',
   copilot: true,
@@ -13,6 +12,11 @@ const DEFAULT_SETTINGS = {
 };
 
 export const settings = { ...DEFAULT_SETTINGS, ...(store('settings') || {}) };
+// The key is configured only on the server; forget keys saved in the browser by older versions.
+if ('apiKey' in settings) {
+  delete settings.apiKey;
+  store('settings', settings);
+}
 
 export function saveSettings(changes) {
   Object.assign(settings, changes);
@@ -20,8 +24,10 @@ export function saveSettings(changes) {
 }
 
 export function hasApiKey() {
-  return config.hasServerKey || settings.apiKey !== '';
+  return config.hasServerKey;
 }
+
+export const AI_DISABLED = 'La IA no está habilitada en este servidor. Pídele al administrador que configure la API key de Claude.';
 
 /**
  * Picks sensible default models from the list returned by Anthropic (newest first).
@@ -37,7 +43,6 @@ export function pickModels(models) {
 
 export function aiParams(kind) {
   return {
-    apiKey: settings.apiKey,
     model: kind === 'complete' ? settings.completeModel || settings.chatModel : settings.chatModel,
   };
 }
