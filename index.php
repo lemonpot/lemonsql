@@ -35,6 +35,7 @@ if (! @is_readable(AUTOLOAD_FILE)) {
 
 require AUTOLOAD_FILE;
 
+// Modified 2026-12-06 (fork notice, GPLv2 §2a): open the AI interface by default.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && $_GET === []) {
     $_GET['route'] = '/ai';
 }

@@ -40,6 +40,7 @@ use PhpMyAdmin\Controllers\View;
 
 return [
     'services' => [
+        // Modified 2026-12-06 (fork notice, GPLv2 §2a): controllers of the AI interface.
         Ai\AppController::class => [
             'class' => Ai\AppController::class,
             'arguments' => [

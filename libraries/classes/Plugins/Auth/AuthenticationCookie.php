@@ -499,6 +499,7 @@ class AuthenticationCookie extends AuthenticationPlugin
 
         ResponseRenderer::getInstance()->disable();
 
+        // Modified 2026-12-06 (fork notice, GPLv2 §2a): go to the AI interface after login.
         Core::sendHeaderLocation(
             './index.php?route=/ai' . Url::getCommonRaw($url_params, '&'),
             true

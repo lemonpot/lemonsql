@@ -1,7 +1,9 @@
 # phpMyAdmin AI
 
 **A modern, AI-native MySQL & MariaDB client that runs in your browser.**
-A TablePlus-style workspace with a built-in Claude agent, Copilot-like SQL autocomplete and a clean light/dark UI, running on the battle-tested phpMyAdmin 5.2 engine.
+A fast three-pane workspace with a built-in AI agent (Claude), inline AI SQL autocomplete and a clean light/dark UI, built on top of the open-source phpMyAdmin 5.2 engine.
+
+> Independent community project. **Not affiliated with, sponsored or endorsed by the phpMyAdmin project, Software Freedom Conservancy or Anthropic.**
 
 ![Query editor with AI autocomplete and results grid (dark theme)](doc/screenshots/query-dark.png)
 
@@ -26,8 +28,8 @@ phpMyAdmin is powerful, but it was designed in a different era of the web. **php
 - **Keyboard first**: run the statement under the cursor, run everything, format SQL, query history and quick search, all with shortcuts.
 - **Export results** to CSV or JSON straight from the grid.
 
-### SQL editor + AI Copilot
-- **Inline AI suggestions** as you type, Copilot-style: press `Tab` to accept, `Esc` to dismiss. Suggestions know your schema (tables, columns, foreign keys).
+### SQL editor + AI autocomplete
+- **Inline AI suggestions** (ghost text) as you type: press `Tab` to accept, `Esc` to dismiss. Suggestions know your schema (tables, columns, foreign keys).
 - **Generate with AI** (`Ctrl/⌘ K`): describe what you want ("revenue per country last quarter") and get the SQL written or rewritten in place.
 - **Fix with AI**: when a query fails, Claude receives the error and proposes a corrected statement.
 - Schema-aware autocomplete, syntax highlighting, formatter and per-browser query history.
@@ -127,8 +129,10 @@ Serve the folder with your web server (Apache, Nginx + PHP-FPM, …), open it in
 ## Security & privacy
 
 - The app runs **after phpMyAdmin's authentication**; every query uses the logged-in MySQL account, so users can only see and change what their privileges allow.
-- The assistant only sees the schema of the selected database plus the results of the queries it runs. Write operations always require explicit approval.
+- Write operations proposed by the assistant always require explicit approval.
 - Claude is called from your server. A per-user API key is stored in the user's browser; a server-wide key stays in `config.inc.php`.
+- **What is sent to Anthropic** (only when AI features are used and an API key is configured): the names of the databases you can access, the schema of the selected database (table and column names and types), your chat messages, the SQL you are editing, and the results of the queries the assistant runs (rows included). Data is processed under [Anthropic's terms and privacy policy](https://www.anthropic.com/legal). Do not enable the AI features on databases whose data you are not allowed to share with a third-party processor (personal data, regulated data, etc.).
+- Without an API key, nothing leaves your server.
 
 ## Project layout
 
@@ -143,6 +147,10 @@ Serve the folder with your web server (Apache, Nginx + PHP-FPM, …), open it in
 
 ## Credits & license
 
-Built on top of [phpMyAdmin](https://www.phpmyadmin.net/) 5.2.2 (© 1998 onwards, the phpMyAdmin team) and [CodeMirror](https://codemirror.net/). AI features are powered by [Claude](https://www.anthropic.com/claude) from Anthropic.
+This is a modified version of [phpMyAdmin](https://www.phpmyadmin.net/) 5.2.2, © 1998 onwards the phpMyAdmin team. It bundles third-party libraries (e.g. [CodeMirror](https://codemirror.net/) and the Composer packages in `vendor/`), each under its own license; see [`doc/html/copyright.html`](doc/html/copyright.html) and the license files inside `vendor/` and `js/vendor/`.
 
-Released under the **GNU General Public License v2**, the same as phpMyAdmin. See [`LICENSE`](LICENSE) and [`doc/copyright.rst`](doc/copyright.rst).
+**License:** GNU General Public License, version 2 (`GPL-2.0-only`), the same license as phpMyAdmin. The new code added by this project (`ai/`, `libraries/classes/Ai/`, `libraries/classes/Controllers/Ai/`, `templates/ai/`) is released under the same terms. See [`LICENSE`](LICENSE). This program is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose.
+
+**Changes to upstream files.** Besides the new directories above, these phpMyAdmin files were modified (each one carries a dated notice at the change): `index.php` (opens the new interface by default), `libraries/routes.php` and `libraries/services_controllers.php` (register its routes and controllers), and `libraries/classes/Plugins/Auth/AuthenticationCookie.php` (redirects to it after login). `config.sample.inc.php` adds the `AiApiKey` option and disables error reports to the phpMyAdmin team.
+
+**Trademarks.** phpMyAdmin is a registered trademark of Software Freedom Conservancy, Inc. Claude and Anthropic are trademarks of Anthropic, PBC. MySQL is a trademark of Oracle Corporation; MariaDB is a trademark of MariaDB plc. All trademarks belong to their respective owners and are used here only to describe compatibility and origin; their use does not imply any affiliation or endorsement.

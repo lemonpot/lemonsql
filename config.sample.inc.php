@@ -152,6 +152,8 @@ $cfg['SaveDir'] = '';
  * default = 'ask'
  */
 //$cfg['SendErrorReports'] = 'always';
+// This is a modified version: do not send its error reports to the official phpMyAdmin team.
+$cfg['SendErrorReports'] = 'never';
 
 /**
  * 'URLQueryEncryption' defines whether phpMyAdmin will encrypt sensitive data from the URL query string.

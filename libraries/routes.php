@@ -44,6 +44,7 @@ if (! defined('PHPMYADMIN')) {
 
 return static function (RouteCollector $routes): void {
     $routes->addRoute(['GET', 'POST'], '[/]', HomeController::class);
+    // Modified 2026-12-06 (fork notice, GPLv2 §2a): routes of the AI interface.
     $routes->addGroup('/ai', static function (RouteCollector $routes): void {
         $routes->get('', Ai\AppController::class);
         $routes->post('/api', Ai\ApiController::class);
