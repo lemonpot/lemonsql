@@ -16,7 +16,7 @@ declare(strict_types=1);
 $cfg['blowfish_secret'] = ''; /* YOU MUST FILL IN THIS FOR COOKIE AUTH! */
 
 /**
- * phpMyAdmin AI (Claude).
+ * LemonSQL AI features (Claude).
  * Optional server-wide Anthropic API key. When empty, each user sets their own key in the AI settings panel.
  */
 $cfg['AiApiKey'] = '';

@@ -283,7 +283,7 @@ function renderTabbar() {
 function showWelcome() {
   $('tab-panels').append(h('div', { class: 'welcome' }, h('div', { class: 'welcome-inner' },
     h('span', { class: 'brand-logo' }),
-    h('h1', {}, 'phpMyAdmin AI'),
+    h('h1', {}, 'LemonSQL'),
     h('p', {}, 'Elige una tabla a la izquierda, escribe una consulta o conversa con tus datos.'),
     h('div', { class: 'welcome-actions' },
       h('button', { type: 'button', class: 'btn btn-primary', html: `${icon('code')}Nueva consulta`, onclick: () => openQuery() }),

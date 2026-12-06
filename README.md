@@ -1,6 +1,6 @@
-# phpMyAdmin AI
+# LemonSQL
 
-**A modern, AI-native MySQL & MariaDB client that runs in your browser.**
+**A modern, AI-native MySQL & MariaDB client that runs in your browser. Built on phpMyAdmin.**
 A fast three-pane workspace with a built-in AI agent (Claude), inline AI SQL autocomplete and a clean light/dark UI, built on top of the open-source phpMyAdmin 5.2 engine.
 
 > Independent community project. **Not affiliated with, sponsored or endorsed by the phpMyAdmin project, Software Freedom Conservancy or Anthropic.**
@@ -11,7 +11,7 @@ A fast three-pane workspace with a built-in AI agent (Claude), inline AI SQL aut
 
 ## Why
 
-phpMyAdmin is powerful, but it was designed in a different era of the web. **phpMyAdmin AI** keeps its robust core (authentication, SQL parser, import/export engine and privilege handling) and adds a fast single-page workspace built for how people work with databases today:
+phpMyAdmin is powerful, but it was designed in a different era of the web. **LemonSQL** keeps its robust core (authentication, SQL parser, import/export engine and privilege handling) and adds a fast single-page workspace built for how people work with databases today:
 
 - **Tables on the left, query on top, results below.** No page reloads, no frames, everything in tabs.
 - **An AI agent that actually works with your data.** Ask questions in plain language; Claude explores the schema, runs queries, draws charts and explains the results.
@@ -92,8 +92,8 @@ The classic phpMyAdmin interface is still one click away for anything else.
 ## Installation
 
 ```bash
-git clone https://github.com/lemonpot/phpmyadmin_ai.git
-cd phpmyadmin_ai
+git clone https://github.com/lemonpot/lemonsql.git
+cd lemonsql
 cp config.sample.inc.php config.inc.php
 ```
 

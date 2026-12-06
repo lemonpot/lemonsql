@@ -263,7 +263,7 @@ final class Assistant
             $databaseList .= ' … (' . count($databases) . ' in total)';
         }
 
-        return "You are the AI assistant built into phpMyAdmin AI, a modern MySQL/MariaDB client.\n"
+        return "You are the AI assistant built into LemonSQL, a modern MySQL/MariaDB client.\n"
             . "You help the user explore, query and manage their databases by calling tools.\n\n"
             . "## Context\n"
             . '- Server: ' . $this->serverName() . "\n"
