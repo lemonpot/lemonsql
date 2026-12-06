@@ -234,10 +234,16 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 .db-picker select option { background: var(--bg-elev); }
 .table-list { flex: 1; overflow: auto; padding: 0 6px 10px; }
 .tl-group {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em;
-  text-transform: uppercase; color: var(--text-3);
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 8px 4px 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--text-3); cursor: pointer; user-select: none;
 }
+.tl-group:hover { color: var(--text); }
+.tl-group > svg { width: 12px; height: 12px; transform: rotate(90deg); transition: transform .12s; }
+.tl-group.collapsed > svg { transform: none; }
+.tl-group-btn { display: flex; padding: 2px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); cursor: pointer; }
+.tl-group-btn:hover { background: var(--bg-hover); color: var(--accent); }
+.tl-group-btn svg { width: 14px; height: 14px; }
 .tl-item {
   display: flex; align-items: center; gap: 8px;
   height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
@@ -534,7 +540,14 @@ details.advanced > summary { cursor: pointer; color: var(--text-2); font-weight:
 .object-errors .message-box { margin: 10px 10px 0; }
 
 /* ---------- Server ---------- */
-.server-body .structure-actions .input { width: 240px; }
+.server-body .structure-actions .input, .structure-actions .input[type=search] { width: 240px; }
+.struct-table th .sortable { cursor: pointer; }
+.struct-table th .sortable:hover, .struct-table th .sorted { color: var(--accent); }
+.ov-name { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
+.ov-name:hover b { color: var(--accent); text-decoration: underline; }
+.ov-name svg { width: 15px; height: 15px; color: var(--text-3); }
+.size-bar { display: inline-block; width: 60px; height: 5px; margin-right: 8px; border-radius: 3px; background: var(--bg-active); vertical-align: middle; overflow: hidden; }
+.size-bar i { display: block; height: 100%; background: var(--accent); }
 .status-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .status-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
 .status-card span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }

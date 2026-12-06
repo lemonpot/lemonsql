@@ -29,7 +29,7 @@ function duration(seconds) {
 }
 
 // Filter input that hides the rows whose text does not match.
-function rowFilter(rows, placeholder) {
+export function rowFilter(rows, placeholder) {
   const el = input('', { placeholder, type: 'search' });
   el.addEventListener('input', () => {
     const value = el.value.toLowerCase();
@@ -38,7 +38,7 @@ function rowFilter(rows, placeholder) {
   return el;
 }
 
-function table(headers, rows) {
+export function table(headers, rows) {
   return h('div', { class: 'struct-table-wrap' }, h('table', { class: 'struct-table' },
     h('thead', {}, h('tr', {}, headers.map((label) => h('th', {}, label)))),
     h('tbody', {}, rows)));

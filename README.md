@@ -23,7 +23,8 @@ phpMyAdmin is powerful, but it was designed in a different era of the web. **Lem
 ### Workspace
 - **Three-pane layout**: database picker and object browser on the left, SQL editor on top, results grid at the bottom (all panes are resizable).
 - **Tabs for everything** (queries, tables, diagrams, server tools), restored automatically when you come back.
-- **Object browser** with tables (approximate row counts), views, stored procedures, functions and events, plus instant filtering (`Ctrl/⌘ P`).
+- **Object browser** with tables (approximate row counts), views, stored procedures, functions and events in collapsible groups, plus instant filtering (`Ctrl/⌘ P`).
+- **Database overview**: every table with its engine, row format, rows, data/index size, overhead, collation and last update, sortable (e.g. by size), plus all routines and events.
 - **Light, dark or system theme**, switchable with one click.
 - **Keyboard first**: run the statement under the cursor, run everything, format SQL, query history and quick search, all with shortcuts.
 - **Export results** to CSV or JSON straight from the grid.

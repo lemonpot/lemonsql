@@ -7,6 +7,7 @@ import { createTable } from './structure.js';
 import { ObjectTab, OBJECT_TYPES } from './objects.js';
 import { ServerTab, createDatabase, databaseOptions, dropDatabase, classicDatabaseOperations } from './server.js';
 import { SearchTab } from './search.js';
+import { OverviewTab } from './overview.js';
 import { DesignerTab } from './designer.js';
 import { exportDialog, importDialog } from './transfer.js';
 import { sqlConfirm } from './forms.js';
@@ -137,7 +138,14 @@ function renderTables() {
   const activeObject = active && active.type === 'object' && active.db === state.db ? active.objectType + '.' + active.name : null;
   const item = (t) => `<div class="tl-item${t.name === activeTable ? ' active' : ''}" data-table="${esc(t.name)}" title="${esc(t.name)}${t.rows != null ? ' · ~' + t.rows.toLocaleString('es') + ' filas' : ''}${t.size ? ' · ' + fmtBytes(t.size) : ''}${t.comment ? '\n' + esc(t.comment) : ''}">${icon(t.view ? 'view' : 'table')}<span class="tl-name">${esc(t.name)}</span><span class="tl-count">${t.view ? '' : fmtCompact(t.rows)}</span></div>`;
   const objectItem = (type, o, meta = '') => `<div class="tl-item${type + '.' + o.name === activeObject ? ' active' : ''}" data-object-type="${type}" data-name="${esc(o.name)}" title="${esc(o.name)}${o.comment ? '\n' + esc(o.comment) : ''}">${icon(OBJECT_TYPES[type].icon)}<span class="tl-name">${esc(o.name)}</span><span class="tl-count">${esc(meta)}</span></div>`;
-  const group = (label, items, render) => (items.length ? `<div class="tl-group"><span>${label}</span><span>${items.length}</span></div>` + items.map(render).join('') : '');
+  const collapsed = store('collapsedGroups') || [];
+  const group = (label, items, render) => {
+    if (!items.length) return '';
+    const closed = !query && collapsed.includes(label);
+    const overview = label === 'Tablas' ? `<button type="button" class="tl-group-btn" data-overview title="Ver todas las tablas: motor, formato y tamaño">${icon('rows')}</button>` : '';
+    return `<div class="tl-group${closed ? ' collapsed' : ''}" data-group="${label}" title="${closed ? 'Mostrar' : 'Ocultar'}">${icon('right')}<span class="tl-name">${label}</span>${overview}<span>${items.length}</span></div>`
+      + (closed ? '' : items.map(render).join(''));
+  };
   const routines = state.routines.filter(matches);
   const html = group('Tablas', visible.filter((t) => !t.view), item)
     + group('Vistas', visible.filter((t) => t.view), item)
@@ -178,6 +186,7 @@ function dbMenu(anchor) {
     { label: 'Nueva tabla…', icon: 'table', onClick: () => createTable(app, db) },
     ...['VIEW', 'PROCEDURE', 'FUNCTION', 'EVENT'].map((type) => ({ label: OBJECT_TYPES[type].newLabel, icon: OBJECT_TYPES[type].icon, onClick: () => openObject(db, type, null) })),
     '-',
+    { label: 'Resumen de tablas y rutinas', icon: 'rows', onClick: () => openOverview(db) },
     { label: 'Buscar en la base…', icon: 'search', onClick: () => openSearch(db) },
     { label: 'Diagrama de relaciones', icon: 'diagram', onClick: () => openDesigner(db) },
     '-',
@@ -341,6 +350,10 @@ function openDesigner(db) {
   openSingle((t) => t.type === 'designer' && t.db === db, () => new DesignerTab(app, { db }));
 }
 
+function openOverview(db) {
+  openSingle((t) => t.type === 'overview' && t.db === db, () => new OverviewTab(app, { db }));
+}
+
 function persist() {
   clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
@@ -358,6 +371,7 @@ function restoreTabs() {
     object: (item) => state.databases.includes(item.db) && OBJECT_TYPES[item.objectType] && (item.name || item.sql) && new ObjectTab(app, item),
     search: (item) => state.databases.includes(item.db) && new SearchTab(app, item),
     designer: (item) => state.databases.includes(item.db) && new DesignerTab(app, item),
+    overview: (item) => state.databases.includes(item.db) && new OverviewTab(app, item),
   };
   for (const item of saved.tabs) {
     const tab = restorers[item.type]?.(item);
@@ -393,6 +407,15 @@ function bindEvents() {
 
   const list = $('table-list');
   list.addEventListener('click', (e) => {
+    if (e.target.closest('[data-overview]')) { openOverview(state.db); return; }
+    const group = e.target.closest('.tl-group');
+    if (group) {
+      const collapsed = store('collapsedGroups') || [];
+      const label = group.dataset.group;
+      store('collapsedGroups', collapsed.includes(label) ? collapsed.filter((g) => g !== label) : [...collapsed, label]);
+      renderTables();
+      return;
+    }
     const el = e.target.closest('.tl-item');
     if (!el) return;
     if (el.dataset.objectType) openObject(state.db, el.dataset.objectType, el.dataset.name);

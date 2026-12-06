@@ -59,19 +59,34 @@ final class Schema
     {
         $rows = $this->dbi->fetchResult(
             'SELECT TABLE_NAME AS name, TABLE_TYPE AS type, TABLE_ROWS AS `rows`,'
-            . ' DATA_LENGTH + INDEX_LENGTH AS size, TABLE_COMMENT AS comment'
+            . ' DATA_LENGTH + INDEX_LENGTH AS size, TABLE_COMMENT AS comment,'
+            . ' ENGINE AS engine, ROW_FORMAT AS rowFormat, TABLE_COLLATION AS collation,'
+            . ' DATA_LENGTH AS dataLength, INDEX_LENGTH AS indexLength, DATA_FREE AS dataFree,'
+            . ' AUTO_INCREMENT AS autoIncrement, CREATE_TIME AS created, UPDATE_TIME AS updated'
             . ' FROM information_schema.TABLES WHERE TABLE_SCHEMA = ' . $this->quote($db)
             . ' ORDER BY TABLE_NAME'
         );
 
+        $int = static function ($value): ?int {
+            return $value === null ? null : (int) $value;
+        };
         $tables = [];
         foreach ($rows as $row) {
             $tables[] = [
                 'name' => $row['name'],
                 'view' => $row['type'] === 'VIEW',
-                'rows' => $row['rows'] === null ? null : (int) $row['rows'],
-                'size' => $row['size'] === null ? null : (int) $row['size'],
+                'rows' => $int($row['rows']),
+                'size' => $int($row['size']),
                 'comment' => (string) $row['comment'],
+                'engine' => $row['engine'],
+                'rowFormat' => $row['rowFormat'],
+                'collation' => $row['collation'],
+                'dataLength' => $int($row['dataLength']),
+                'indexLength' => $int($row['indexLength']),
+                'dataFree' => $int($row['dataFree']),
+                'autoIncrement' => $int($row['autoIncrement']),
+                'created' => $row['created'],
+                'updated' => $row['updated'],
             ];
         }
 
