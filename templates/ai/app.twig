@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>phpMyAdmin AI</title>
+  <link rel="icon" href="favicon.ico">
+  <script>
+    (function () {
+      var theme = localStorage.getItem('pmaai.theme') || 'system';
+      if (theme === 'system') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="js/vendor/codemirror/lib/codemirror.css">
+  <link rel="stylesheet" href="js/vendor/codemirror/addon/hint/show-hint.css">
+  <link rel="stylesheet" href="ai/app.css?v={{ version }}">
+  <script src="js/vendor/codemirror/lib/codemirror.js"></script>
+  <script src="js/vendor/codemirror/mode/sql/sql.js"></script>
+  <script src="js/vendor/codemirror/addon/hint/show-hint.js"></script>
+  <script src="js/vendor/codemirror/addon/hint/sql-hint.js"></script>
+  <script src="js/vendor/codemirror/addon/runmode/runmode.js"></script>
+  <script type="importmap">
+    {"imports": {
+      {%- for module in modules -%}
+        "./ai/{{ module }}": "./ai/{{ module }}?v={{ version }}"{{ not loop.last ? ',' }}
+      {%- endfor -%}
+    }}
+  </script>
+  <script type="application/json" id="pma-config">{{ {
+    token: token,
+    apiUrl: api_url,
+    classicUrl: classic_url,
+    user: user,
+    host: host,
+    hasServerKey: has_server_key
+  }|json_encode|raw }}</script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo"></span>
+        <span class="brand-name">phpMyAdmin <b>AI</b></span>
+      </div>
+      <div class="conn" title="Servidor MySQL">
+        <span class="conn-dot"></span>
+        <span class="conn-text">{{ user }}@{{ host }}</span>
+      </div>
+      <nav class="view-switch" id="view-switch">
+        <button type="button" data-view="data" class="active"><span data-icon="table"></span>Datos</button>
+        <button type="button" data-view="chat"><span data-icon="sparkles"></span>Chat IA</button>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="btn-server" title="Administración del servidor"><span data-icon="server"></span>Servidor</button>
+        <button type="button" class="icon-btn" id="btn-theme" title="Cambiar tema"></button>
+        <button type="button" class="icon-btn" id="btn-settings" title="Ajustes de IA"><span data-icon="settings"></span></button>
+        <a class="icon-btn" href="{{ classic_url }}" target="_blank" rel="noopener" title="Abrir phpMyAdmin clásico"><span data-icon="external"></span></a>
+        <form method="post" action="{{ logout_url }}" class="logout-form">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button type="submit" class="icon-btn" title="Cerrar sesión"><span data-icon="logout"></span></button>
+        </form>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+          <div class="db-row">
+            <label class="db-picker">
+              <span data-icon="database"></span>
+              <select id="db-select" title="Base de datos"></select>
+            </label>
+            <button type="button" class="icon-btn" id="btn-db-menu" title="Acciones de la base de datos"><span data-icon="more"></span></button>
+          </div>
+          <label class="search">
+            <span data-icon="search"></span>
+            <input type="search" id="table-search" placeholder="Filtrar tablas y rutinas" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="table-list" id="table-list"></div>
+        <div class="sidebar-bottom">
+          <button type="button" class="btn btn-block" id="btn-new-query"><span data-icon="plus"></span>Nueva consulta</button>
+          <button type="button" class="btn" id="btn-new-table" title="Nueva tabla"><span data-icon="table"></span>Tabla</button>
+        </div>
+      </aside>
+      <div class="resizer resizer-x" id="sidebar-resizer"></div>
+
+      <main class="main">
+        <section class="view active" id="view-data">
+          <div class="tabbar" id="tabbar"></div>
+          <div class="tab-panels" id="tab-panels"></div>
+        </section>
+        <section class="view" id="view-chat"></section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="ai/main.js?v={{ version }}"></script>
+</body>
+</html>

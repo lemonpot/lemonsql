@@ -1,0 +1,13 @@
+# Local configuration (contains the cookie secret and server settings)
+config.inc.php
+
+# Runtime caches
+tmp/
+libraries/cache/routes.cache.php
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+node_modules/
