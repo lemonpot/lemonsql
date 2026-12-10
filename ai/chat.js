@@ -4,6 +4,7 @@ import { api, aiParams, hasApiKey, AI_DISABLED } from './api.js';
 import { Grid } from './grid.js';
 import { renderChart } from './chart.js';
 import { h, icon, esc, markdown, highlightSql, copyText, store, menu, timeAgo, toast, confirmDialog, fmtNumber, fmtRows, fmtBytes } from './util.js';
+import { t, translateMessage } from './i18n.js';
 
 const MAX_CHATS = 30;
 const MAX_STEPS = 25;
@@ -18,17 +19,17 @@ const TEXT_FILES = /\.(csv|tsv|txt|json|sql|md|xml|log|ya?ml|html?)$/i;
 const FILE_ACCEPT = 'image/*,.pdf,.csv,.tsv,.txt,.json,.sql,.md,.xml,.log,.yaml,.yml,.html,.htm';
 
 const SUGGESTIONS = [
-  ['columns', 'Describe el esquema de esta base de datos y cómo se relacionan las tablas'],
-  ['rows', '¿Cuáles son las tablas más grandes y cuántos registros tiene cada una?'],
-  ['chart', 'Grafica la cantidad de registros creados por mes en la tabla principal'],
-  ['search', 'Busca problemas de calidad de datos: nulos, duplicados o valores extraños'],
+  ['columns', t('Describe el esquema de esta base de datos y cómo se relacionan las tablas')],
+  ['rows', t('¿Cuáles son las tablas más grandes y cuántos registros tiene cada una?')],
+  ['chart', t('Grafica la cantidad de registros creados por mes en la tabla principal')],
+  ['search', t('Busca problemas de calidad de datos: nulos, duplicados o valores extraños')],
 ];
 
 const TOOLS = {
-  list_tables: { icon: 'table', title: 'Listar tablas', sub: (input) => input.database || '' },
-  describe_table: { icon: 'columns', title: 'Estructura', sub: (input) => input.table || '' },
-  run_query: { icon: 'code', title: 'Consulta SQL', sub: (input) => (input.sql || '').replace(/\s+/g, ' ') },
-  render_chart: { icon: 'chart', title: 'Gráfico', sub: (input) => input.title || (input.sql || '').replace(/\s+/g, ' ') },
+  list_tables: { icon: 'table', title: t('Listar tablas'), sub: (input) => input.database || '' },
+  describe_table: { icon: 'columns', title: t('Estructura'), sub: (input) => input.table || '' },
+  run_query: { icon: 'code', title: t('Consulta SQL'), sub: (input) => (input.sql || '').replace(/\s+/g, ' ') },
+  render_chart: { icon: 'chart', title: t('Gráfico'), sub: (input) => input.title || (input.sql || '').replace(/\s+/g, ' ') },
 };
 
 export class Chat {
@@ -44,16 +45,16 @@ export class Chat {
   }
 
   build() {
-    this.titleEl = h('h2', {}, 'Nuevo chat');
-    this.dbChip = h('span', { class: 'db-chip', title: 'El asistente trabaja sobre esta base de datos' });
+    this.titleEl = h('h2', {}, t('Nuevo chat'));
+    this.dbChip = h('span', { class: 'db-chip', title: t('El asistente trabaja sobre esta base de datos') });
     const head = h('div', { class: 'chat-head' }, this.titleEl, this.dbChip,
-      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('history')}Historial`, onclick: (e) => this.showHistory(e.currentTarget) }),
-      h('button', { type: 'button', class: 'btn', html: `${icon('plus')}Nuevo chat`, onclick: () => this.newChat() }));
+      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('history')}${t('Historial')}`, onclick: (e) => this.showHistory(e.currentTarget) }),
+      h('button', { type: 'button', class: 'btn', html: `${icon('plus')}${t('Nuevo chat')}`, onclick: () => this.newChat() }));
 
     this.messagesEl = h('div', { class: 'chat-messages' });
     this.scrollEl = h('div', { class: 'chat-scroll' }, this.messagesEl);
-    this.input = h('textarea', { rows: '1', placeholder: 'Pregunta lo que quieras sobre tus datos…' });
-    this.sendBtn = h('button', { type: 'button', class: 'send', title: 'Enviar', html: icon('send'), onclick: () => (this.running ? this.stop() : this.submit()) });
+    this.input = h('textarea', { rows: '1', placeholder: t('Pregunta lo que quieras sobre tus datos…') });
+    this.sendBtn = h('button', { type: 'button', class: 'send', title: t('Enviar'), html: icon('send'), onclick: () => (this.running ? this.stop() : this.submit()) });
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); }
     });
@@ -74,12 +75,12 @@ export class Chat {
       fileInput.value = '';
       this.addFiles(files);
     });
-    const attachBtn = h('button', { type: 'button', class: 'attach', title: 'Adjuntar imágenes o archivos (también puedes pegarlos o arrastrarlos)', html: icon('paperclip'), onclick: () => fileInput.click() });
+    const attachBtn = h('button', { type: 'button', class: 'attach', title: t('Adjuntar imágenes o archivos (también puedes pegarlos o arrastrarlos)'), html: icon('paperclip'), onclick: () => fileInput.click() });
 
     const chatEl = h('div', { class: 'chat' }, head, this.scrollEl,
       h('div', { class: 'composer-wrap' },
         h('div', { class: 'composer' }, this.attachEl, attachBtn, this.input, this.sendBtn, fileInput),
-        h('div', { class: 'composer-hint' }, 'Enter para enviar · Shift+Enter nueva línea · Pega o arrastra imágenes, PDF o CSV · Todo se ejecuta con tus permisos MySQL y las consultas que modifican datos piden tu aprobación')));
+        h('div', { class: 'composer-hint' }, t('Enter para enviar · Shift+Enter nueva línea · Pega o arrastra imágenes, PDF o CSV · Todo se ejecuta con tus permisos MySQL y las consultas que modifican datos piden tu aprobación'))));
     chatEl.addEventListener('dragover', (e) => {
       if (!e.dataTransfer.types.includes('Files')) return;
       e.preventDefault();
@@ -108,7 +109,7 @@ export class Chat {
   updateComposer() {
     this.sendBtn.classList.toggle('stop', this.running);
     this.sendBtn.innerHTML = icon(this.running ? 'stop' : 'send');
-    this.sendBtn.title = this.running ? 'Detener' : 'Enviar';
+    this.sendBtn.title = this.running ? t('Detener') : t('Enviar');
     this.sendBtn.disabled = !this.running && !this.input.value.trim() && !this.attachments.length;
   }
 
@@ -131,7 +132,7 @@ export class Chat {
       h('button', {
         type: 'button',
         class: 'attachment-remove',
-        title: 'Quitar',
+        title: t('Quitar'),
         html: icon('x'),
         onclick: () => {
           this.attachments.splice(this.attachments.indexOf(file), 1);
@@ -143,7 +144,7 @@ export class Chat {
   }
 
   updateDb() {
-    this.dbChip.innerHTML = icon('database') + esc(this.app.state.db || 'Sin base de datos');
+    this.dbChip.innerHTML = icon('database') + esc(this.app.state.db || t('Sin base de datos'));
   }
 
   focus() {
@@ -183,13 +184,13 @@ export class Chat {
   showHistory(anchor) {
     const rect = anchor.getBoundingClientRect();
     if (!this.chats.length) {
-      toast('Aún no hay conversaciones guardadas.', 'info');
+      toast(t('Aún no hay conversaciones guardadas.'), 'info');
       return;
     }
     const el = menu(rect.left, rect.bottom + 4, [
       ...this.chats.map((chat) => ({ label: chat.title, meta: timeAgo(chat.updated), icon: 'message', onClick: () => this.load(chat) })),
       '-',
-      { label: 'Borrar historial', icon: 'trash', danger: true, onClick: () => this.clearHistory() },
+      { label: t('Borrar historial'), icon: 'trash', danger: true, onClick: () => this.clearHistory() },
     ]);
     el.classList.add('menu-list');
     el.style.width = '380px';
@@ -197,7 +198,7 @@ export class Chat {
   }
 
   async clearHistory() {
-    if (!(await confirmDialog('Borrar historial', '¿Eliminar todas las conversaciones guardadas en este navegador?', { okLabel: 'Borrar', danger: true }))) return;
+    if (!(await confirmDialog(t('Borrar historial'), t('¿Eliminar todas las conversaciones guardadas en este navegador?'), { okLabel: t('Borrar'), danger: true }))) return;
     this.chats = [];
     store('chats', []);
     this.newChat();
@@ -209,7 +210,7 @@ export class Chat {
     this.cards.clear();
     this.aiBody = null;
     this.messagesEl.replaceChildren();
-    this.titleEl.textContent = this.current ? this.current.title : 'Nuevo chat';
+    this.titleEl.textContent = this.current ? this.current.title : t('Nuevo chat');
     if (!this.current || !this.current.messages.length) {
       this.renderEmpty();
       return;
@@ -234,8 +235,8 @@ export class Chat {
   renderEmpty() {
     this.messagesEl.append(h('div', { class: 'chat-empty' },
       h('span', { class: 'brand-logo' }),
-      h('h1', {}, '¿Qué quieres saber de tus datos?'),
-      h('p', {}, 'El asistente explora el esquema, ejecuta consultas y grafica resultados por ti. Pídele análisis, reportes o cambios: cualquier modificación te pedirá aprobación.'),
+      h('h1', {}, t('¿Qué quieres saber de tus datos?')),
+      h('p', {}, t('El asistente explora el esquema, ejecuta consultas y grafica resultados por ti. Pídele análisis, reportes o cambios: cualquier modificación te pedirá aprobación.')),
       hasApiKey() ? null : h('div', { class: 'chat-error', style: 'margin-bottom:24px' }, AI_DISABLED),
       h('div', { class: 'suggestions' }, SUGGESTIONS.map(([name, text]) => h('button', {
         type: 'button',
@@ -285,16 +286,16 @@ export class Chat {
       }
       const isSql = /^(sql|mysql)?$/i.test(part.lang) && /\b(select|insert|update|delete|create|alter|show|with|drop)\b/i.test(part.code);
       el.append(h('div', { class: 'codeblock' },
-        h('div', { class: 'codeblock-head' }, h('span', {}, part.lang || 'código'),
-          isSql ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('play')}Abrir en editor`, onclick: () => this.app.openQuery(part.code) }) : null,
-          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('copy')}Copiar`, onclick: () => copyText(part.code) })),
+        h('div', { class: 'codeblock-head' }, h('span', {}, part.lang || t('código')),
+          isSql ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('play')}${t('Abrir en editor')}`, onclick: () => this.app.openQuery(part.code) }) : null,
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('copy')}${t('Copiar')}`, onclick: () => copyText(part.code) })),
         h('pre', { html: isSql ? highlightSql(part.code) : esc(part.code) })));
     }
     return el;
   }
 
   renderThinking() {
-    const el = h('div', { class: 'thinking', html: '<span class="spinner"></span><span class="shimmer">Pensando…</span>' });
+    const el = h('div', { class: 'thinking', html: `<span class="spinner"></span><span class="shimmer">${t('Pensando…')}</span>` });
     this.ensureAiBody().append(el);
     this.scrollToBottom();
     return el;
@@ -338,11 +339,11 @@ export class Chat {
           resolve(ok);
         };
         const box = h('div', { class: 'approval-box' },
-          h('div', { class: 'warn', html: `${icon('alert')}Claude quiere ejecutar una consulta que modifica datos o estructura` }),
-          warning ? h('div', { class: 'danger-note' }, warning) : null,
+          h('div', { class: 'warn', html: `${icon('alert')}${t('Claude quiere ejecutar una consulta que modifica datos o estructura')}` }),
+          warning ? h('div', { class: 'danger-note' }, translateMessage(warning)) : null,
           h('div', { class: 'actions' },
-            h('button', { type: 'button', class: 'btn', onclick: () => finish(false) }, 'Rechazar'),
-            h('button', { type: 'button', class: warning ? 'btn btn-danger' : 'btn btn-primary', html: `${icon('check')}Aprobar y ejecutar`, onclick: () => finish(true) })));
+            h('button', { type: 'button', class: 'btn', onclick: () => finish(false) }, t('Rechazar')),
+            h('button', { type: 'button', class: warning ? 'btn btn-danger' : 'btn btn-primary', html: `${icon('check')}${t('Aprobar y ejecutar')}`, onclick: () => finish(true) })));
         body.append(box);
         this.pendingApproval = finish;
         this.scrollToBottom(true);
@@ -356,23 +357,23 @@ export class Chat {
     const input = use.input || {};
     body.replaceChildren();
     if (!display) {
-      step.setStatus(isError ? 'err' : 'ok', isError ? 'error' : 'listo');
+      step.setStatus(isError ? 'err' : 'ok', isError ? t('error') : t('listo'));
       if (input.sql) body.append(h('pre', { class: 'code step-sql', html: highlightSql(input.sql) }));
       if (isError) {
-        body.append(h('div', { class: 'step-error' }, typeof forModel === 'string' ? forModel : 'Error'));
+        body.append(h('div', { class: 'step-error' }, typeof forModel === 'string' ? forModel : t('Error')));
         step.el.classList.remove('collapsed');
       }
       return;
     }
 
     if (use.name === 'list_tables') {
-      step.setStatus('ok', `${display.count} tablas`);
+      step.setStatus('ok', t('{count} tablas', { count: display.count }));
       step.el.classList.add('collapsed');
       return;
     }
     if (use.name === 'describe_table') {
       body.append(h('pre', { class: 'code', html: highlightSql(display.create || '') }));
-      step.setStatus('ok', 'listo');
+      step.setStatus('ok', t('listo'));
       step.el.classList.add('collapsed');
       return;
     }
@@ -390,8 +391,8 @@ export class Chat {
       const dataEl = h('div', { class: 'hidden' });
       new Grid(dataEl).setData({ columns: results[0].columns, rows: results[0].rows });
       body.append(dataEl);
-      summary = `${fmtNumber(results[0].rows.length)} puntos`;
-      step.extra = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('table')}Datos`, onclick: () => dataEl.classList.toggle('hidden') });
+      summary = t('{count} puntos', { count: fmtNumber(results[0].rows.length) });
+      step.extra = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('table')}${t('Datos')}`, onclick: () => dataEl.classList.toggle('hidden') });
     } else {
       for (const result of results) {
         if (result.error) {
@@ -399,20 +400,20 @@ export class Chat {
           content.append(h('div', { class: 'step-error' }, result.error));
         } else if (result.columns) {
           new Grid(content).setData({ columns: result.columns, rows: result.rows });
-          summary = `${fmtNumber(result.rows.length)}${result.truncated ? '+' : ''} filas · ${result.time} ms`;
+          summary = t('{count} filas · {time} ms', { count: fmtNumber(result.rows.length) + (result.truncated ? '+' : ''), time: result.time });
         } else {
-          content.append(h('div', { class: 'step-error', style: 'color:var(--success)' }, `✓ ${fmtRows(result.affected)} afectadas`));
-          summary = `${fmtRows(result.affected)} afectadas`;
+          content.append(h('div', { class: 'step-error', style: 'color:var(--success)' }, `✓ ${t('{rows} afectadas', { rows: fmtRows(result.affected) })}`));
+          summary = t('{rows} afectadas', { rows: fmtRows(result.affected) });
         }
       }
     }
 
-    step.setStatus(failed ? 'err' : 'ok', failed ? 'error' : summary || 'listo');
+    step.setStatus(failed ? 'err' : 'ok', failed ? t('error') : summary || t('listo'));
     body.append(h('div', { class: 'step-actions' },
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('code')}SQL`, onclick: () => sqlEl.classList.toggle('hidden') }),
       step.extra || null,
-      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('play')}Abrir en editor`, onclick: () => this.app.openQuery(input.sql || '') }),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('copy')}Copiar SQL`, onclick: () => copyText(input.sql || '') })));
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('play')}${t('Abrir en editor')}`, onclick: () => this.app.openQuery(input.sql || '') }),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', html: `${icon('copy')}${t('Copiar SQL')}`, onclick: () => copyText(input.sql || '') })));
     step.el.classList.remove('collapsed');
   }
 
@@ -456,7 +457,7 @@ export class Chat {
       await this.loop();
     } catch (error) {
       if (error.name !== 'AbortError') this.renderError(error.message);
-      else this.renderError('Detenido.');
+      else this.renderError(t('Detenido.'));
     } finally {
       this.closeDanglingTools();
       this.setRunning(false);
@@ -467,7 +468,7 @@ export class Chat {
   async loop() {
     const chat = this.current;
     for (let i = 0; i < MAX_STEPS; i++) {
-      if (JSON.stringify(chat.messages).length > MAX_REQUEST_CHARS) throw new Error('La conversación tiene demasiados adjuntos para enviarla. Empieza un chat nuevo.');
+      if (JSON.stringify(chat.messages).length > MAX_REQUEST_CHARS) throw new Error(t('La conversación tiene demasiados adjuntos para enviarla. Empieza un chat nuevo.'));
       const thinking = this.renderThinking();
       let response;
       try {
@@ -488,25 +489,25 @@ export class Chat {
       this.partial = [];
       this.save();
     }
-    this.renderError('Se alcanzó el máximo de pasos. Pídele que continúe si es necesario.');
+    this.renderError(t('Se alcanzó el máximo de pasos. Pídele que continúe si es necesario.'));
   }
 
   async runTool(use) {
     const step = this.cards.get(use.id);
     const signal = this.controller.signal;
     const payload = { name: use.name, input: use.input || {}, db: this.app.state.db };
-    step.setStatus('run', 'ejecutando');
+    step.setStatus('run', t('ejecutando'));
     try {
       let result = await api('tool', payload, { signal });
       if (result.needsApproval) {
-        step.setStatus('wait', 'esperando tu aprobación');
+        step.setStatus('wait', t('esperando tu aprobación'));
         const approved = await step.askApproval(result.warning);
         if (!approved) {
-          step.setResult(null, true, 'Rechazada por el usuario.');
-          step.setStatus('err', 'rechazada');
+          step.setResult(null, true, t('Rechazada por el usuario.'));
+          step.setStatus('err', t('rechazada'));
           return { type: 'tool_result', tool_use_id: use.id, content: 'The user rejected this statement. It was NOT executed.', is_error: true };
         }
-        step.setStatus('run', 'ejecutando');
+        step.setStatus('run', t('ejecutando'));
         result = await api('tool', { ...payload, approved: true }, { signal });
         this.app.refreshTables();
       }
@@ -587,7 +588,7 @@ async function readAttachment(file) {
     return { name, url: `data:${mediaType};base64,${data}`, block: { type: 'image', source: { type: 'base64', media_type: mediaType, data } } };
   }
   if (file.type === 'application/pdf' || /\.pdf$/i.test(name)) {
-    if (file.size > MAX_PDF_BYTES) throw new Error(`${name}: el PDF pesa ${fmtBytes(file.size)}; el máximo es ${fmtBytes(MAX_PDF_BYTES)}.`);
+    if (file.size > MAX_PDF_BYTES) throw new Error(t('{name}: el PDF pesa {size}; el máximo es {max}.', { name, size: fmtBytes(file.size), max: fmtBytes(MAX_PDF_BYTES) }));
     return { name, block: { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await readBase64(file, name) }, title: name } };
   }
   if (file.type.startsWith('text/') || TEXT_FILES.test(name)) {
@@ -595,7 +596,7 @@ async function readAttachment(file) {
     const cut = text.length > MAX_TEXT_CHARS;
     return { name, block: { type: 'text', text: `<file name="${name}"${cut ? ' truncated="true"' : ''}>\n${cut ? text.slice(0, MAX_TEXT_CHARS) : text}\n</file>` } };
   }
-  throw new Error(`${name}: formato no soportado. Adjunta imágenes, PDF o archivos de texto (CSV, JSON, SQL, TXT…). Un Excel puedes guardarlo como CSV.`);
+  throw new Error(t('{name}: formato no soportado. Adjunta imágenes, PDF o archivos de texto (CSV, JSON, SQL, TXT…). Un Excel puedes guardarlo como CSV.', { name }));
 }
 
 /**
@@ -607,7 +608,7 @@ async function readImage(file, name) {
     const img = await new Promise((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error(`${name}: no se pudo leer la imagen.`));
+      el.onerror = () => reject(new Error(t('{name}: no se pudo leer la imagen.', { name })));
       el.src = url;
     });
     const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -633,7 +634,7 @@ function readBase64(file, name) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(new Error(`${name}: no se pudo leer el archivo.`));
+    reader.onerror = () => reject(new Error(t('{name}: no se pudo leer el archivo.', { name })));
     reader.readAsDataURL(file);
   });
 }

@@ -14,6 +14,7 @@ import { sqlConfirm } from './forms.js';
 import { Chat } from './chat.js';
 import { openSettings } from './settings.js';
 import { h, icon, esc, hydrateIcons, store, menu, fmtCompact, fmtBytes, makeResizer, toast, copyText, confirmDialog, mod } from './util.js';
+import { t, locale, localizePage } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { db: store('db') || '', databases: [], tables: [], columns: {}, routines: [], events: [], view: 'data' };
@@ -53,7 +54,7 @@ function applyTheme() {
   const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('btn-theme').innerHTML = icon(dark ? 'sun' : 'moon');
-  $('btn-theme').title = dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+  $('btn-theme').title = dark ? t('Cambiar a tema claro') : t('Cambiar a tema oscuro');
 }
 
 /* ---------- Views ---------- */
@@ -88,7 +89,7 @@ async function loadDatabases() {
   }
   if (!state.databases.includes(state.db)) state.db = '';
   const select = $('db-select');
-  select.replaceChildren(h('option', { value: '' }, 'Selecciona una base de datos'),
+  select.replaceChildren(h('option', { value: '' }, t('Selecciona una base de datos')),
     ...state.databases.map((db) => h('option', { value: db, selected: db === state.db }, db)));
 }
 
@@ -128,7 +129,7 @@ async function refreshTables() {
 function renderTables() {
   const list = $('table-list');
   if (!state.db) {
-    list.innerHTML = `<div class="tl-empty">${icon('database')}<p>Selecciona una base de datos para ver sus tablas</p></div>`;
+    list.innerHTML = `<div class="tl-empty">${icon('database')}<p>${t('Selecciona una base de datos para ver sus tablas')}</p></div>`;
     return;
   }
   const query = $('table-search').value.trim().toLowerCase();
@@ -136,14 +137,14 @@ function renderTables() {
   const visible = state.tables.filter(matches);
   const activeTable = active && active.type === 'table' && active.db === state.db ? active.table : null;
   const activeObject = active && active.type === 'object' && active.db === state.db ? active.objectType + '.' + active.name : null;
-  const item = (t) => `<div class="tl-item${t.name === activeTable ? ' active' : ''}" data-table="${esc(t.name)}" title="${esc(t.name)}${t.rows != null ? ' · ~' + t.rows.toLocaleString('es') + ' filas' : ''}${t.size ? ' · ' + fmtBytes(t.size) : ''}${t.comment ? '\n' + esc(t.comment) : ''}">${icon(t.view ? 'view' : 'table')}<span class="tl-name">${esc(t.name)}</span><span class="tl-count">${t.view ? '' : fmtCompact(t.rows)}</span></div>`;
+  const item = (tbl) => `<div class="tl-item${tbl.name === activeTable ? ' active' : ''}" data-table="${esc(tbl.name)}" title="${esc(tbl.name)}${tbl.rows != null ? ' · ~' + t('{n} filas', { n: tbl.rows.toLocaleString(locale) }) : ''}${tbl.size ? ' · ' + fmtBytes(tbl.size) : ''}${tbl.comment ? '\n' + esc(tbl.comment) : ''}">${icon(tbl.view ? 'view' : 'table')}<span class="tl-name">${esc(tbl.name)}</span><span class="tl-count">${tbl.view ? '' : fmtCompact(tbl.rows)}</span></div>`;
   const objectItem = (type, o, meta = '') => `<div class="tl-item${type + '.' + o.name === activeObject ? ' active' : ''}" data-object-type="${type}" data-name="${esc(o.name)}" title="${esc(o.name)}${o.comment ? '\n' + esc(o.comment) : ''}">${icon(OBJECT_TYPES[type].icon)}<span class="tl-name">${esc(o.name)}</span><span class="tl-count">${esc(meta)}</span></div>`;
   const collapsed = store('collapsedGroups') || [];
   const group = (label, items, render) => {
     if (!items.length) return '';
     const closed = !query && collapsed.includes(label);
-    const overview = label === 'Tablas' ? `<button type="button" class="tl-group-btn" data-overview title="Ver todas las tablas: motor, formato y tamaño">${icon('rows')}</button>` : '';
-    return `<div class="tl-group${closed ? ' collapsed' : ''}" data-group="${label}" title="${closed ? 'Mostrar' : 'Ocultar'}">${icon('right')}<span class="tl-name">${label}</span>${overview}<span>${items.length}</span></div>`
+    const overview = label === 'Tablas' ? `<button type="button" class="tl-group-btn" data-overview title="${t('Ver todas las tablas: motor, formato y tamaño')}">${icon('rows')}</button>` : '';
+    return `<div class="tl-group${closed ? ' collapsed' : ''}" data-group="${label}" title="${closed ? t('Mostrar') : t('Ocultar')}">${icon('right')}<span class="tl-name">${t(label)}</span>${overview}<span>${items.length}</span></div>`
       + (closed ? '' : items.map(render).join(''));
   };
   const routines = state.routines.filter(matches);
@@ -151,21 +152,21 @@ function renderTables() {
     + group('Vistas', visible.filter((t) => t.view), item)
     + group('Procedimientos', routines.filter((r) => r.type === 'PROCEDURE'), (r) => objectItem('PROCEDURE', r))
     + group('Funciones', routines.filter((r) => r.type === 'FUNCTION'), (r) => objectItem('FUNCTION', r, r.returns || ''))
-    + group('Eventos', state.events.filter(matches), (e) => objectItem('EVENT', e, e.status === 'ENABLED' ? '' : 'inactivo'));
-  list.innerHTML = html || `<div class="tl-empty">${query ? 'Sin coincidencias' : 'Esta base de datos no tiene tablas'}</div>`;
+    + group('Eventos', state.events.filter(matches), (e) => objectItem('EVENT', e, e.status === 'ENABLED' ? '' : t('inactivo')));
+  list.innerHTML = html || `<div class="tl-empty">${query ? t('Sin coincidencias') : t('Esta base de datos no tiene tablas')}</div>`;
 }
 
 function objectMenu(e, type, name) {
   const info = OBJECT_TYPES[type];
   menu(e.clientX, e.clientY, [
-    { label: `Abrir ${info.label.toLowerCase()}`, icon: 'edit', onClick: () => openObject(state.db, type, name) },
-    { label: 'Copiar nombre', icon: 'copy', onClick: () => copyText(name) },
+    { label: t('Abrir {type}', { type: info.label.toLowerCase() }), icon: 'edit', onClick: () => openObject(state.db, type, name) },
+    { label: t('Copiar nombre'), icon: 'copy', onClick: () => copyText(name) },
     '-',
-    { label: 'Eliminar', icon: 'trash', danger: true, onClick: () => sqlConfirm({
+    { label: t('Eliminar'), icon: 'trash', danger: true, onClick: () => sqlConfirm({
       db: state.db, op: 'dropObject', input: { type, name },
-      title: `Eliminar ${info.label.toLowerCase()} ${name}`, danger: true, okLabel: 'Eliminar',
+      title: t('Eliminar {type} {name}', { type: info.label.toLowerCase(), name }), danger: true, okLabel: t('Eliminar'),
       onDone: () => {
-        toast(`Eliminado: ${name}`, 'success');
+        toast(t('Eliminado: {name}', { name }), 'success');
         const tab = tabs.find((t) => t.type === 'object' && t.db === state.db && t.objectType === type && t.name === name);
         if (tab) closeTab(tab, true);
         refreshTables();
@@ -177,25 +178,25 @@ function objectMenu(e, type, name) {
 function dbMenu(anchor) {
   const rect = anchor.getBoundingClientRect();
   const db = state.db;
-  const newDb = { label: 'Nueva base de datos…', icon: 'plus', onClick: () => createDatabase(app) };
+  const newDb = { label: t('Nueva base de datos…'), icon: 'plus', onClick: () => createDatabase(app) };
   if (!db) {
-    menu(rect.left, rect.bottom + 4, [newDb, { label: 'Administrar bases de datos', icon: 'server', onClick: () => openServer('databases') }]);
+    menu(rect.left, rect.bottom + 4, [newDb, { label: t('Administrar bases de datos'), icon: 'server', onClick: () => openServer('databases') }]);
     return;
   }
   menu(rect.left, rect.bottom + 4, [
-    { label: 'Nueva tabla…', icon: 'table', onClick: () => createTable(app, db) },
+    { label: t('Nueva tabla…'), icon: 'table', onClick: () => createTable(app, db) },
     ...['VIEW', 'PROCEDURE', 'FUNCTION', 'EVENT'].map((type) => ({ label: OBJECT_TYPES[type].newLabel, icon: OBJECT_TYPES[type].icon, onClick: () => openObject(db, type, null) })),
     '-',
-    { label: 'Resumen de tablas y rutinas', icon: 'rows', onClick: () => openOverview(db) },
-    { label: 'Buscar en la base…', icon: 'search', onClick: () => openSearch(db) },
-    { label: 'Diagrama de relaciones', icon: 'diagram', onClick: () => openDesigner(db) },
+    { label: t('Resumen de tablas y rutinas'), icon: 'rows', onClick: () => openOverview(db) },
+    { label: t('Buscar en la base…'), icon: 'search', onClick: () => openSearch(db) },
+    { label: t('Diagrama de relaciones'), icon: 'diagram', onClick: () => openDesigner(db) },
     '-',
-    { label: 'Exportar…', icon: 'download', onClick: () => exportDialog(app, { db }) },
-    { label: 'Importar…', icon: 'upload', onClick: () => importDialog(app, { db }) },
+    { label: t('Exportar…'), icon: 'download', onClick: () => exportDialog(app, { db }) },
+    { label: t('Importar…'), icon: 'upload', onClick: () => importDialog(app, { db }) },
     '-',
-    { label: 'Colación…', icon: 'settings', onClick: () => databaseOptions(app, db) },
-    { label: 'Copiar o renombrar (clásico)', icon: 'external', onClick: () => classicDatabaseOperations(db) },
-    { label: `Eliminar ${db}…`, icon: 'trash', danger: true, onClick: () => dropDatabase(app, db) },
+    { label: t('Colación…'), icon: 'settings', onClick: () => databaseOptions(app, db) },
+    { label: t('Copiar o renombrar (clásico)'), icon: 'external', onClick: () => classicDatabaseOperations(db) },
+    { label: t('Eliminar {db}…', { db }), icon: 'trash', danger: true, onClick: () => dropDatabase(app, db) },
     '-',
     newDb,
   ]);
@@ -204,29 +205,29 @@ function dbMenu(anchor) {
 function serverMenu(anchor) {
   const rect = anchor.getBoundingClientRect();
   menu(rect.left, rect.bottom + 4, [
-    { label: 'Bases de datos', icon: 'database', onClick: () => openServer('databases') },
-    { label: 'Usuarios y privilegios', icon: 'users', onClick: () => openServer('users') },
-    { label: 'Procesos', icon: 'activity', onClick: () => openServer('processes') },
-    { label: 'Estado', icon: 'chart', onClick: () => openServer('status') },
-    { label: 'Variables', icon: 'sliders', onClick: () => openServer('variables') },
+    { label: t('Bases de datos'), icon: 'database', onClick: () => openServer('databases') },
+    { label: t('Usuarios y privilegios'), icon: 'users', onClick: () => openServer('users') },
+    { label: t('Procesos'), icon: 'activity', onClick: () => openServer('processes') },
+    { label: t('Estado'), icon: 'chart', onClick: () => openServer('status') },
+    { label: t('Variables'), icon: 'sliders', onClick: () => openServer('variables') },
     '-',
-    { label: 'Exportar servidor…', icon: 'download', onClick: () => exportDialog(app) },
-    { label: 'Importar…', icon: 'upload', onClick: () => importDialog(app) },
+    { label: t('Exportar servidor…'), icon: 'download', onClick: () => exportDialog(app) },
+    { label: t('Importar…'), icon: 'upload', onClick: () => importDialog(app) },
   ]);
 }
 
 function tableMenu(e, table) {
   const classic = (route) => config.classicUrl.replace('route=/', 'route=' + route) + '&db=' + encodeURIComponent(state.db) + '&table=' + encodeURIComponent(table);
   menu(e.clientX, e.clientY, [
-    { label: 'Abrir datos', icon: 'table', onClick: () => openTable(state.db, table, 'data') },
-    { label: 'Ver estructura', icon: 'columns', onClick: () => openTable(state.db, table, 'structure') },
-    { label: 'SELECT en nueva consulta', icon: 'code', onClick: () => openQuery(`SELECT *\nFROM \`${table}\`\nLIMIT 100;`) },
-    { label: 'Preguntar a la IA sobre esta tabla', icon: 'sparkles', onClick: () => askAI(`Analiza la tabla \`${table}\`: qué contiene, columnas importantes, relaciones y un resumen de sus datos.`) },
+    { label: t('Abrir datos'), icon: 'table', onClick: () => openTable(state.db, table, 'data') },
+    { label: t('Ver estructura'), icon: 'columns', onClick: () => openTable(state.db, table, 'structure') },
+    { label: t('SELECT en nueva consulta'), icon: 'code', onClick: () => openQuery(`SELECT *\nFROM \`${table}\`\nLIMIT 100;`) },
+    { label: t('Preguntar a la IA sobre esta tabla'), icon: 'sparkles', onClick: () => askAI(t('Analiza la tabla `{table}`: qué contiene, columnas importantes, relaciones y un resumen de sus datos.', { table })) },
     '-',
-    { label: 'Copiar nombre', icon: 'copy', onClick: () => copyText(table) },
-    { label: 'Exportar…', icon: 'download', onClick: () => exportDialog(app, { db: state.db, table }) },
-    state.tables.find((t) => t.name === table)?.view ? null : { label: 'Importar…', icon: 'upload', onClick: () => importDialog(app, { db: state.db, table }) },
-    { label: 'Abrir en phpMyAdmin clásico', icon: 'external', onClick: () => window.open(classic('/sql'), '_blank') },
+    { label: t('Copiar nombre'), icon: 'copy', onClick: () => copyText(table) },
+    { label: t('Exportar…'), icon: 'download', onClick: () => exportDialog(app, { db: state.db, table }) },
+    state.tables.find((t) => t.name === table)?.view ? null : { label: t('Importar…'), icon: 'upload', onClick: () => importDialog(app, { db: state.db, table }) },
+    { label: t('Abrir en phpMyAdmin clásico'), icon: 'external', onClick: () => window.open(classic('/sql'), '_blank') },
   ]);
 }
 
@@ -256,7 +257,7 @@ function hasUnsavedChanges(tab) {
 async function closeTab(tab, force = false) {
   if (!tabs.includes(tab)) return;
   if (!force && hasUnsavedChanges(tab)
-    && !(await confirmDialog('Cambios sin guardar', `${tab.title} tiene cambios sin guardar. ¿Cerrar de todos modos?`, { okLabel: 'Cerrar', danger: true }))) return;
+    && !(await confirmDialog(t('Cambios sin guardar'), t('{title} tiene cambios sin guardar. ¿Cerrar de todos modos?', { title: tab.title }), { okLabel: t('Cerrar'), danger: true }))) return;
   const index = tabs.indexOf(tab);
   tabs.splice(index, 1);
   tab.panel.remove();
@@ -280,26 +281,26 @@ function renderTabbar() {
       title: tab.type === 'table' ? `${tab.db}.${tab.table}` : tab.type === 'object' ? `${tab.db}.${tab.title}` : tab.title,
       html: icon(tab.icon || (tab.type === 'table' ? 'table' : 'code')) + `<span class="tab-title">${esc(tab.title)}</span>`,
     });
-    el.append(h('button', { type: 'button', class: 'tab-close', title: 'Cerrar', html: icon('x'), onclick: (e) => { e.stopPropagation(); closeTab(tab); } }));
+    el.append(h('button', { type: 'button', class: 'tab-close', title: t('Cerrar'), html: icon('x'), onclick: (e) => { e.stopPropagation(); closeTab(tab); } }));
     el.addEventListener('mousedown', (e) => {
       if (e.button === 1) { e.preventDefault(); closeTab(tab); }
       if (e.button === 0 && !e.target.closest('.tab-close')) activateTab(tab);
     });
     return el;
-  }), h('button', { type: 'button', class: 'icon-btn tab-add', title: 'Nueva consulta', html: icon('plus'), onclick: () => openQuery() }));
+  }), h('button', { type: 'button', class: 'icon-btn tab-add', title: t('Nueva consulta'), html: icon('plus'), onclick: () => openQuery() }));
 }
 
 function showWelcome() {
   $('tab-panels').append(h('div', { class: 'welcome' }, h('div', { class: 'welcome-inner' },
     h('span', { class: 'brand-logo' }),
     h('h1', {}, 'LemonSQL'),
-    h('p', {}, 'Elige una tabla a la izquierda, escribe una consulta o conversa con tus datos.'),
+    h('p', {}, t('Elige una tabla a la izquierda, escribe una consulta o conversa con tus datos.')),
     h('div', { class: 'welcome-actions' },
-      h('button', { type: 'button', class: 'btn btn-primary', html: `${icon('code')}Nueva consulta`, onclick: () => openQuery() }),
-      h('button', { type: 'button', class: 'btn btn-ai', html: `${icon('sparkles')}Chat con IA`, onclick: () => setView('chat') })),
+      h('button', { type: 'button', class: 'btn btn-primary', html: `${icon('code')}${t('Nueva consulta')}`, onclick: () => openQuery() }),
+      h('button', { type: 'button', class: 'btn btn-ai', html: `${icon('sparkles')}${t('Chat con IA')}`, onclick: () => setView('chat') })),
     h('div', { class: 'shortcuts', html: [
-      ['Ejecutar sentencia', `${mod} ↵`], ['Ejecutar todo', `${mod} ⇧ ↵`], ['Generar SQL con IA', `${mod} K`],
-      ['Aceptar sugerencia IA', 'Tab'], ['Guardar cambios de tabla', `${mod} S`], ['Buscar tabla', `${mod} P`], ['Buscar en la base', `${mod} ⇧ F`], ['Alternar chat', `${mod} I`],
+      [t('Ejecutar sentencia'), `${mod} ↵`], [t('Ejecutar todo'), `${mod} ⇧ ↵`], [t('Generar SQL con IA'), `${mod} K`],
+      [t('Aceptar sugerencia IA'), 'Tab'], [t('Guardar cambios de tabla'), `${mod} S`], [t('Buscar tabla'), `${mod} P`], [t('Buscar en la base'), `${mod} ⇧ F`], [t('Alternar chat'), `${mod} I`],
     ].map(([label, key]) => `<span>${label}</span><span><kbd>${key}</kbd></span>`).join('') }))));
 }
 
@@ -307,7 +308,7 @@ function openQuery(sql = '', title) {
   setView('data');
   queryCounter++;
   store('queryCounter', queryCounter);
-  addTab(new QueryTab(app, { title: title || `Consulta ${queryCounter}`, sql }));
+  addTab(new QueryTab(app, { title: title || t('Consulta {n}', { n: queryCounter }), sql }));
 }
 
 function openTable(db, table, mode = 'data') {
@@ -331,7 +332,7 @@ function openSingle(match, create) {
 }
 
 function openObject(db, objectType, name, { table = '' } = {}) {
-  if (!db) { toast('Selecciona primero una base de datos', 'error'); return; }
+  if (!db) { toast(t('Selecciona primero una base de datos'), 'error'); return; }
   if (!name) { setView('data'); addTab(new ObjectTab(app, { db, objectType, table })); return; }
   openSingle((t) => t.type === 'object' && t.db === db && t.objectType === objectType && t.name === name,
     () => new ObjectTab(app, { db, objectType, name }));
@@ -390,7 +391,7 @@ function bindEvents() {
   $('btn-new-query').addEventListener('click', () => openQuery());
   $('btn-new-table').addEventListener('click', () => {
     if (state.db) createTable(app, state.db);
-    else toast('Selecciona primero una base de datos', 'error');
+    else toast(t('Selecciona primero una base de datos'), 'error');
   });
   $('btn-db-menu').addEventListener('click', (e) => dbMenu(e.currentTarget));
   $('btn-server').addEventListener('click', (e) => serverMenu(e.currentTarget));
@@ -455,6 +456,7 @@ function bindEvents() {
 }
 
 async function boot() {
+  localizePage(document.body);
   hydrateIcons();
   applyTheme();
   bindEvents();

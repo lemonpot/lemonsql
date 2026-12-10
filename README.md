@@ -26,6 +26,7 @@ phpMyAdmin is powerful, but it was designed in a different era of the web. **Lem
 - **Object browser** with tables (approximate row counts), views, stored procedures, functions and events in collapsible groups, plus instant filtering (`Ctrl/⌘ P`).
 - **Database overview**: every table with its engine, row format, rows, data/index size, overhead, collation and last update, sortable (e.g. by size), plus all routines and events.
 - **Light, dark or system theme**, switchable with one click.
+- **English and Spanish interface** (Settings → Language; defaults to the browser language). Dictionaries live in `ai/lang-*.js`, with the Spanish text as the key.
 - **Keyboard first**: run the statement under the cursor, run everything, format SQL, query history and quick search, all with shortcuts.
 - **Export results** to CSV or JSON straight from the grid.
 

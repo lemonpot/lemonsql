@@ -5,21 +5,22 @@ import { errorBox } from './forms.js';
 import { OBJECT_TYPES } from './objects.js';
 import { table, rowFilter } from './server.js';
 import { h, icon, fmtNumber, fmtBytes, fmtCompact } from './util.js';
+import { t, locale } from './i18n.js';
 
 // [label, field, numeric]
 const COLUMNS = [
-  ['Nombre', 'name'],
-  ['Motor', 'engine'],
-  ['Formato', 'rowFormat'],
-  ['Filas (aprox.)', 'rows', true],
-  ['Datos', 'dataLength', true],
-  ['Índices', 'indexLength', true],
-  ['Total', 'size', true],
-  ['Sobrecarga', 'overhead', true],
-  ['Auto inc.', 'autoIncrement', true],
-  ['Colación', 'collation'],
-  ['Actualizada', 'updated'],
-  ['Comentario', 'comment'],
+  [t('Nombre'), 'name'],
+  [t('Motor'), 'engine'],
+  [t('Formato'), 'rowFormat'],
+  [t('Filas (aprox.)'), 'rows', true],
+  [t('Datos'), 'dataLength', true],
+  [t('Índices'), 'indexLength', true],
+  [t('Total'), 'size', true],
+  [t('Sobrecarga'), 'overhead', true],
+  [t('Auto inc.'), 'autoIncrement', true],
+  [t('Colación'), 'collation'],
+  [t('Actualizada'), 'updated'],
+  [t('Comentario'), 'comment'],
 ];
 
 const bytes = (n) => (n == null ? '' : fmtBytes(n));
@@ -33,7 +34,7 @@ export class OverviewTab {
     this.type = 'overview';
     this.icon = 'rows';
     this.db = db;
-    this.title = `Tablas de ${db}`;
+    this.title = t('Tablas de {db}', { db });
     this.sort = { key: 'name', desc: false };
     this.filterValue = '';
     this.body = h('div', { class: 'structure' });
@@ -53,7 +54,7 @@ export class OverviewTab {
       this.data = data;
       this.render();
     } catch (error) {
-      this.body.replaceChildren(errorBox(error.message, 'No se pudo cargar'));
+      this.body.replaceChildren(errorBox(error.message, t('No se pudo cargar')));
     }
   }
 
@@ -73,53 +74,53 @@ export class OverviewTab {
       const y = b[key];
       const cmp = typeof x === 'number' || typeof y === 'number'
         ? (x ?? -1) - (y ?? -1)
-        : String(x ?? '').localeCompare(String(y ?? ''), 'es', { numeric: true });
+        : String(x ?? '').localeCompare(String(y ?? ''), locale, { numeric: true });
       return desc ? -cmp : cmp;
     });
 
-    const rows = sorted.map((t) => h('tr', {},
-      h('td', { class: 'name' }, h('a', { href: '#', class: 'ov-name', html: icon(t.view ? 'view' : 'table'), onclick: (e) => { e.preventDefault(); this.app.openTable(this.db, t.name, 'data'); } }, h('b', {}, t.name))),
-      h('td', { class: 'muted' }, t.view ? 'Vista' : t.engine || ''),
-      h('td', { class: 'muted' }, t.rowFormat || ''),
-      h('td', { class: 'num' }, t.view || t.rows == null ? '' : fmtNumber(t.rows)),
-      h('td', { class: 'num' }, bytes(t.dataLength)),
-      h('td', { class: 'num' }, bytes(t.indexLength)),
-      h('td', { class: 'num' }, t.view ? '' : h('span', { class: 'size-bar' }, h('i', { style: `width:${((t.size || 0) / maxSize) * 100}%` })), h('b', {}, bytes(t.size))),
-      h('td', { class: 'num' }, bytes(t.overhead)),
-      h('td', { class: 'num' }, t.autoIncrement == null ? '' : fmtNumber(t.autoIncrement)),
-      h('td', { class: 'muted' }, t.collation || ''),
-      h('td', { class: 'muted' }, t.updated || t.created || ''),
-      h('td', { class: 'comment muted', title: t.comment }, t.comment),
+    const rows = sorted.map((row) => h('tr', {},
+      h('td', { class: 'name' }, h('a', { href: '#', class: 'ov-name', html: icon(row.view ? 'view' : 'table'), onclick: (e) => { e.preventDefault(); this.app.openTable(this.db, row.name, 'data'); } }, h('b', {}, row.name))),
+      h('td', { class: 'muted' }, row.view ? t('Vista') : row.engine || ''),
+      h('td', { class: 'muted' }, row.rowFormat || ''),
+      h('td', { class: 'num' }, row.view || row.rows == null ? '' : fmtNumber(row.rows)),
+      h('td', { class: 'num' }, bytes(row.dataLength)),
+      h('td', { class: 'num' }, bytes(row.indexLength)),
+      h('td', { class: 'num' }, row.view ? '' : h('span', { class: 'size-bar' }, h('i', { style: `width:${((row.size || 0) / maxSize) * 100}%` })), h('b', {}, bytes(row.size))),
+      h('td', { class: 'num' }, bytes(row.overhead)),
+      h('td', { class: 'num' }, row.autoIncrement == null ? '' : fmtNumber(row.autoIncrement)),
+      h('td', { class: 'muted' }, row.collation || ''),
+      h('td', { class: 'muted' }, row.updated || row.created || ''),
+      h('td', { class: 'comment muted', title: row.comment }, row.comment),
       h('td', { class: 'row-actions' },
-        h('button', { type: 'button', class: 'icon-btn', title: 'Ver datos', html: icon('table'), onclick: () => this.app.openTable(this.db, t.name, 'data') }),
-        h('button', { type: 'button', class: 'icon-btn', title: 'Estructura', html: icon('columns'), onclick: () => this.app.openTable(this.db, t.name, 'structure') }))));
+        h('button', { type: 'button', class: 'icon-btn', title: t('Ver datos'), html: icon('table'), onclick: () => this.app.openTable(this.db, row.name, 'data') }),
+        h('button', { type: 'button', class: 'icon-btn', title: t('Estructura'), html: icon('columns'), onclick: () => this.app.openTable(this.db, row.name, 'structure') }))));
 
     const headers = COLUMNS.map(([label, field, numeric]) => h('span', {
       class: 'sortable' + (field === key ? ' sorted' : ''),
-      title: 'Ordenar',
+      title: t('Ordenar'),
       onclick: () => this.setSort(field, numeric),
     }, label, field === key ? (desc ? ' ↓' : ' ↑') : ''));
 
-    const filter = rowFilter(rows, 'Filtrar tablas');
+    const filter = rowFilter(rows, t('Filtrar tablas'));
     filter.value = this.filterValue;
     filter.addEventListener('input', () => { this.filterValue = filter.value; });
     if (filter.value) filter.dispatchEvent(new Event('input'));
 
     const views = tables.length - baseTables.length;
     const totals = [
-      `${fmtNumber(baseTables.length)} tablas`,
-      views ? `${fmtNumber(views)} vistas` : '',
-      `~${fmtCompact(sum('rows'))} filas`,
-      `datos ${fmtBytes(sum('dataLength'))}`,
-      `índices ${fmtBytes(sum('indexLength'))}`,
+      t('{n} tablas', { n: fmtNumber(baseTables.length) }),
+      views ? t('{n} vistas', { n: fmtNumber(views) }) : '',
+      t('~{n} filas', { n: fmtCompact(sum('rows')) }),
+      t('datos {size}', { size: fmtBytes(sum('dataLength')) }),
+      t('índices {size}', { size: fmtBytes(sum('indexLength')) }),
     ].filter(Boolean).join(' · ');
 
     this.body.replaceChildren(
       h('div', { class: 'structure-actions' },
         filter,
         h('span', { class: 'flex' }),
-        h('span', { class: 'muted' }, totals, ' · total ', h('b', {}, fmtBytes(sum('size')))),
-        h('button', { type: 'button', class: 'icon-btn', title: 'Recargar', html: icon('refresh'), onclick: () => this.load() })),
+        h('span', { class: 'muted' }, totals, ` · ${t('total')} `, h('b', {}, fmtBytes(sum('size')))),
+        h('button', { type: 'button', class: 'icon-btn', title: t('Recargar'), html: icon('refresh'), onclick: () => this.load() })),
       table([...headers, ''], rows),
       this.renderObjects(routines, events));
   }
@@ -130,13 +131,13 @@ export class OverviewTab {
       ...events.map((e) => ({
         type: 'EVENT',
         name: e.name,
-        detail: (e.type === 'RECURRING' ? `Cada ${e.intervalValue} ${e.intervalField}` : `Una vez: ${e.executeAt || ''}`) + (e.status === 'ENABLED' ? '' : ' · inactivo'),
-        changed: e.lastExecuted ? `ejecutado ${e.lastExecuted}` : '',
+        detail: (e.type === 'RECURRING' ? t('Cada {value} {field}', { value: e.intervalValue, field: e.intervalField }) : t('Una vez: {at}', { at: e.executeAt || '' })) + (e.status === 'ENABLED' ? '' : ` · ${t('inactivo')}`),
+        changed: e.lastExecuted ? t('ejecutado {date}', { date: e.lastExecuted }) : '',
         comment: '',
       })),
     ];
-    const title = h('div', { class: 'struct-head' }, h('h3', {}, `Procedimientos, funciones y eventos (${objects.length})`));
-    if (!objects.length) return h('div', {}, title, h('div', { class: 'muted struct-empty' }, 'Esta base de datos no tiene procedimientos, funciones ni eventos.'));
+    const title = h('div', { class: 'struct-head' }, h('h3', {}, t('Procedimientos, funciones y eventos ({n})', { n: objects.length })));
+    if (!objects.length) return h('div', {}, title, h('div', { class: 'muted struct-empty' }, t('Esta base de datos no tiene procedimientos, funciones ni eventos.')));
     const rows = objects.map((o) => h('tr', {},
       h('td', { class: 'name' }, h('a', { href: '#', class: 'ov-name', html: icon(OBJECT_TYPES[o.type].icon), onclick: (e) => { e.preventDefault(); this.app.openObject(this.db, o.type, o.name); } }, h('b', {}, o.name))),
       h('td', { class: 'muted' }, OBJECT_TYPES[o.type].label),
@@ -144,7 +145,7 @@ export class OverviewTab {
       h('td', { class: 'muted' }, o.changed || ''),
       h('td', { class: 'comment muted', title: o.comment }, o.comment),
       h('td', { class: 'row-actions' },
-        h('button', { type: 'button', class: 'icon-btn', title: 'Abrir', html: icon('edit'), onclick: () => this.app.openObject(this.db, o.type, o.name) }))));
-    return h('div', {}, title, table(['Nombre', 'Tipo', 'Detalle', 'Modificado', 'Comentario', ''], rows));
+        h('button', { type: 'button', class: 'icon-btn', title: t('Abrir'), html: icon('edit'), onclick: () => this.app.openObject(this.db, o.type, o.name) }))));
+    return h('div', {}, title, table([t('Nombre'), t('Tipo'), t('Detalle'), t('Modificado'), t('Comentario'), ''], rows));
   }
 }

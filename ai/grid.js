@@ -1,6 +1,7 @@
 // Data grid: rendering, selection, sorting, copy and (optionally) inline editing with pending changes.
 
 import { h, esc, icon, menu, copyText, modal, toast } from './util.js';
+import { t, locale } from './i18n.js';
 
 const DISPLAY_CHARS = 200;
 
@@ -153,7 +154,7 @@ export class Grid {
       if (a[c] === b[c]) return 0;
       if (a[c] === null) return -factor;
       if (b[c] === null) return factor;
-      return (numeric ? Number(a[c]) - Number(b[c]) : String(a[c]).localeCompare(String(b[c]), 'es', { numeric: true })) * factor;
+      return (numeric ? Number(a[c]) - Number(b[c]) : String(a[c]).localeCompare(String(b[c]), locale, { numeric: true })) * factor;
     });
     this.sort = { column: name, dir };
     this.render();
@@ -180,7 +181,7 @@ export class Grid {
       title: this.columns[c].name,
       width: 680,
       body: h('pre', { class: 'code', style: 'max-height:60vh' }, text),
-      actions: [{ label: 'Copiar', onClick: () => copyText(text) }, { label: 'Cerrar', kind: 'primary' }],
+      actions: [{ label: t('Copiar'), onClick: () => copyText(text) }, { label: t('Cerrar'), kind: 'primary' }],
     });
   }
 
@@ -247,7 +248,7 @@ export class Grid {
   deleteSelectedRows() {
     const rows = this.selectedRows.size ? [...this.selectedRows] : this.sel ? [this.sel.r] : [];
     if (!rows.length) {
-      toast('Selecciona una fila (clic en su número) para eliminarla.', 'info');
+      toast(t('Selecciona una fila (clic en su número) para eliminarla.'), 'info');
       return;
     }
     rows.sort((a, b) => b - a).forEach((r) => {
@@ -336,15 +337,15 @@ export class Grid {
     const value = this.value(r, c);
     const column = this.columns[c].name;
     menu(e.clientX, e.clientY, [
-      { label: 'Copiar valor', icon: 'copy', onClick: () => copyText(value == null ? 'NULL' : String(value)) },
-      { label: 'Copiar fila como JSON', icon: 'code', onClick: () => copyText(JSON.stringify(this.rowObject(r), null, 2)) },
-      { label: 'Ver valor completo', icon: 'view', onClick: () => this.viewValue(r, c) },
-      this.options.onFilter && !this.isInserted(r) ? { label: `Filtrar ${column} = este valor`, icon: 'filter', onClick: () => this.options.onFilter(column, value) } : null,
+      { label: t('Copiar valor'), icon: 'copy', onClick: () => copyText(value == null ? 'NULL' : String(value)) },
+      { label: t('Copiar fila como JSON'), icon: 'code', onClick: () => copyText(JSON.stringify(this.rowObject(r), null, 2)) },
+      { label: t('Ver valor completo'), icon: 'view', onClick: () => this.viewValue(r, c) },
+      this.options.onFilter && !this.isInserted(r) ? { label: t('Filtrar {column} = este valor', { column }), icon: 'filter', onClick: () => this.options.onFilter(column, value) } : null,
       ...(this.canEdit(r, c) ? [
         '-',
-        { label: 'Editar celda', icon: 'wand', onClick: () => this.startEdit(r, c) },
-        { label: 'Establecer NULL', icon: 'x', onClick: () => this.setValue(r, c, null) },
-        { label: this.deleted.has(r) ? 'Restaurar fila' : 'Eliminar fila', icon: 'trash', danger: !this.deleted.has(r), onClick: () => { this.selectedRows = new Set([r]); this.deleteSelectedRows(); } },
+        { label: t('Editar celda'), icon: 'wand', onClick: () => this.startEdit(r, c) },
+        { label: t('Establecer NULL'), icon: 'x', onClick: () => this.setValue(r, c, null) },
+        { label: this.deleted.has(r) ? t('Restaurar fila') : t('Eliminar fila'), icon: 'trash', danger: !this.deleted.has(r), onClick: () => { this.selectedRows = new Set([r]); this.deleteSelectedRows(); } },
       ] : []),
     ]);
   }

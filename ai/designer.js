@@ -4,6 +4,7 @@
 import { api } from './api.js';
 import { sqlConfirm, errorBox } from './forms.js';
 import { h, icon, esc, menu, store } from './util.js';
+import { t } from './i18n.js';
 
 const BOX_WIDTH = 230;
 const GAP = 40;
@@ -21,7 +22,7 @@ export class DesignerTab {
     this.type = 'designer';
     this.icon = 'diagram';
     this.db = db;
-    this.title = `Diagrama ${db}`;
+    this.title = t('Diagrama {db}', { db });
     this.boxes = {};
     this.panel = h('div', { class: 'panel' });
     this.build();
@@ -35,10 +36,10 @@ export class DesignerTab {
 
   build() {
     const toolbar = h('div', { class: 'toolbar' },
-      h('button', { type: 'button', class: 'icon-btn', title: 'Recargar', html: icon('refresh'), onclick: () => this.load() }),
-      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('diagram')}Reorganizar`, onclick: () => { store(this.storeKey, {}); this.render(); } }),
+      h('button', { type: 'button', class: 'icon-btn', title: t('Recargar'), html: icon('refresh'), onclick: () => this.load() }),
+      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('diagram')}${t('Reorganizar')}`, onclick: () => { store(this.storeKey, {}); this.render(); } }),
       h('span', { class: 'flex' }),
-      h('span', { class: 'muted' }, 'Arrastra el punto de una columna a otra para crear una relación · clic en una línea para gestionarla'));
+      h('span', { class: 'muted' }, t('Arrastra el punto de una columna a otra para crear una relación · clic en una línea para gestionarla')));
     this.canvas = h('div', { class: 'designer' });
     this.panel.append(toolbar, this.canvas);
   }
@@ -54,7 +55,7 @@ export class DesignerTab {
       if (Array.isArray(this.data.columns)) this.data.columns = {};
       this.render();
     } catch (error) {
-      this.canvas.replaceChildren(errorBox(error.message, 'No se pudo cargar el diagrama'));
+      this.canvas.replaceChildren(errorBox(error.message, t('No se pudo cargar el diagrama')));
     }
   }
 
@@ -64,17 +65,17 @@ export class DesignerTab {
     this.canvas.replaceChildren(this.lines);
     this.boxes = {};
     const tables = this.data.tables;
-    if (!tables.length) { this.canvas.append(h('div', { class: 'empty' }, 'Esta base de datos no tiene tablas.')); return; }
+    if (!tables.length) { this.canvas.append(h('div', { class: 'empty' }, t('Esta base de datos no tiene tablas.'))); return; }
 
     const fkColumns = new Set(this.data.foreignKeys.map((fk) => fk.t + '.' + fk.c));
     for (const table of tables) {
       const columns = this.data.columns[table.name] || [];
       const box = h('div', { class: 'dz-box' + (table.view ? ' view' : '') },
-        h('div', { class: 'dz-head', title: 'Doble clic para abrir la estructura', html: icon(table.view ? 'view' : 'table') + `<span>${esc(table.name)}</span>` }),
+        h('div', { class: 'dz-head', title: t('Doble clic para abrir la estructura'), html: icon(table.view ? 'view' : 'table') + `<span>${esc(table.name)}</span>` }),
         h('div', { class: 'dz-cols' }, columns.map((c) => {
           const key = c.key === 'PRI' ? 'pk' : fkColumns.has(table.name + '.' + c.name) ? 'fk' : '';
           const row = h('div', { class: 'dz-col ' + key, 'data-col': c.name, html: `<span class="dz-key">${key === 'pk' ? 'PK' : key === 'fk' ? 'FK' : ''}</span><span class="dz-name">${esc(c.name)}</span><span class="dz-type">${esc(c.type)}</span>` });
-          if (!table.view) row.append(h('span', { class: 'dz-handle', title: 'Arrastra hasta otra columna para crear una clave foránea' }));
+          if (!table.view) row.append(h('span', { class: 'dz-handle', title: t('Arrastra hasta otra columna para crear una clave foránea') }));
           return row;
         })));
       box.dataset.table = table.name;
@@ -151,12 +152,12 @@ export class DesignerTab {
 
   linkMenu(e, fk) {
     menu(e.clientX, e.clientY, [
-      { label: `Abrir ${fk.t}`, icon: 'columns', onClick: () => this.app.openTable(this.db, fk.t, 'structure') },
-      { label: `Abrir ${fk.rt}`, icon: 'columns', onClick: () => this.app.openTable(this.db, fk.rt, 'structure') },
+      { label: t('Abrir {name}', { name: fk.t }), icon: 'columns', onClick: () => this.app.openTable(this.db, fk.t, 'structure') },
+      { label: t('Abrir {name}', { name: fk.rt }), icon: 'columns', onClick: () => this.app.openTable(this.db, fk.rt, 'structure') },
       '-',
-      { label: `Eliminar ${fk.name}`, icon: 'trash', danger: true, onClick: () => sqlConfirm({
+      { label: t('Eliminar {name}', { name: fk.name }), icon: 'trash', danger: true, onClick: () => sqlConfirm({
         db: this.db, table: fk.t, op: 'dropForeignKey', input: { name: fk.name },
-        title: `Eliminar clave foránea ${fk.name}`, danger: true, okLabel: 'Eliminar',
+        title: t('Eliminar clave foránea {name}', { name: fk.name }), danger: true, okLabel: t('Eliminar'),
         onDone: () => this.load(),
       }) },
     ]);
@@ -223,8 +224,8 @@ export class DesignerTab {
       sqlConfirm({
         db: this.db, table, op: 'foreignKey',
         input: { columns: [row.dataset.col], refDb: this.db, refTable, refColumns: [target.dataset.col], onDelete: '', onUpdate: '' },
-        title: `Nueva clave foránea ${table}.${row.dataset.col} → ${refTable}.${target.dataset.col}`,
-        okLabel: 'Crear clave foránea',
+        title: t('Nueva clave foránea {table}.{column} → {refTable}.{refColumn}', { table, column: row.dataset.col, refTable, refColumn: target.dataset.col }),
+        okLabel: t('Crear clave foránea'),
         onDone: () => this.load(),
       });
     };

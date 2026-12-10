@@ -1,5 +1,7 @@
 // Shared helpers: DOM, icons, overlays, formatting, markdown and SQL highlighting.
 
+import { t, locale } from './i18n.js';
+
 const ICONS = {
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -86,11 +88,11 @@ export function esc(value) {
 }
 
 export function fmtNumber(n) {
-  return n == null ? '' : Number(n).toLocaleString('es');
+  return n == null ? '' : Number(n).toLocaleString(locale);
 }
 
 export function fmtRows(n) {
-  return `${fmtNumber(n)} ${Number(n) === 1 ? 'fila' : 'filas'}`;
+  return Number(n) === 1 ? t('{n} fila', { n: fmtNumber(n) }) : t('{n} filas', { n: fmtNumber(n) });
 }
 
 export function fmtCompact(n) {
@@ -111,7 +113,7 @@ export function fmtBytes(n) {
 
 export function timeAgo(ts) {
   const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return 'ahora';
+  if (s < 60) return t('ahora');
   if (s < 3600) return Math.floor(s / 60) + ' min';
   if (s < 86400) return Math.floor(s / 3600) + ' h';
   return Math.floor(s / 86400) + ' d';
@@ -163,7 +165,7 @@ export function modal({ title, body, actions = [], width }) {
   return { close, box };
 }
 
-export function confirmDialog(title, message, { okLabel = 'Continuar', danger = false } = {}) {
+export function confirmDialog(title, message, { okLabel = t('Continuar'), danger = false } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (value, close) => { done = true; close(); resolve(value); };
@@ -171,7 +173,7 @@ export function confirmDialog(title, message, { okLabel = 'Continuar', danger = 
       title,
       body: h('div', { style: 'white-space:pre-wrap' }, message),
       actions: [
-        { label: 'Cancelar', onClick: (close) => finish(false, close) },
+        { label: t('Cancelar'), onClick: (close) => finish(false, close) },
         { label: okLabel, kind: danger ? 'danger' : 'primary', onClick: (close) => finish(true, close) },
       ],
     });
@@ -220,7 +222,7 @@ export async function copyText(text) {
     document.execCommand('copy');
     ta.remove();
   }
-  toast('Copiado al portapapeles', 'success', 1800);
+  toast(t('Copiado al portapapeles'), 'success', 1800);
 }
 
 export function download(filename, content, type = 'text/csv') {

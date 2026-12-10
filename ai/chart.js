@@ -1,6 +1,7 @@
 // Small dependency-free SVG charts (bar, horizontal/stacked bar, line, area, pie, scatter) for the assistant.
 
 import { h, esc } from './util.js';
+import { t, locale } from './i18n.js';
 
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
 const W = 720;
@@ -42,7 +43,7 @@ function yGrid(y, min, max) {
 }
 
 function tip(label, name, value) {
-  return `<title>${esc(label)} · ${esc(name)}: ${value.toLocaleString('es')}</title>`;
+  return `<title>${esc(label)} · ${esc(name)}: ${value.toLocaleString(locale)}</title>`;
 }
 
 /**
@@ -61,13 +62,13 @@ export function renderChart(spec, result) {
 
   const wrap = h('div');
   if (!series.length || !rows.length) {
-    wrap.append(h('div', { class: 'empty' }, 'No hay datos numéricos para graficar.'));
+    wrap.append(h('div', { class: 'empty' }, t('No hay datos numéricos para graficar.')));
     return wrap;
   }
 
   const xs = rows.map((r) => (r[xi] === null ? NaN : Number(r[xi])));
   if (type === 'scatter' && !xs.some(Number.isFinite)) {
-    wrap.append(h('div', { class: 'empty' }, 'El eje X debe ser numérico para un gráfico de dispersión.'));
+    wrap.append(h('div', { class: 'empty' }, t('El eje X debe ser numérico para un gráfico de dispersión.')));
     return wrap;
   }
 
@@ -178,7 +179,7 @@ function scatter(xs, series) {
   for (const v of ticks(xMin, xMax)) out += `<text x="${x(v)}" y="${H - PAD.bottom + 18}" text-anchor="middle">${compact(v)}</text>`;
   series.forEach((s, si) => {
     s.values.forEach((v, i) => {
-      if (Number.isFinite(xs[i])) out += `<circle cx="${x(xs[i])}" cy="${y(v)}" r="3.5" style="fill:${COLORS[si % COLORS.length]};fill-opacity:.65">${tip(xs[i].toLocaleString('es'), s.name, v)}</circle>`;
+      if (Number.isFinite(xs[i])) out += `<circle cx="${x(xs[i])}" cy="${y(v)}" r="3.5" style="fill:${COLORS[si % COLORS.length]};fill-opacity:.65">${tip(xs[i].toLocaleString(locale), s.name, v)}</circle>`;
     });
   });
   return out + '</svg>';
@@ -199,7 +200,7 @@ function pie(labels, serie) {
     const end = angle + Math.min(slice, Math.PI * 2 - 0.0001);
     const large = slice > Math.PI ? 1 : 0;
     const p = (rad, radius) => `${cx + Math.cos(rad) * radius},${cy + Math.sin(rad) * radius}`;
-    out += `<path d="M${p(angle, r)} A${r},${r} 0 ${large} 1 ${p(end, r)} L${p(end, inner)} A${inner},${inner} 0 ${large} 0 ${p(angle, inner)}Z" style="fill:${COLORS[i % COLORS.length]};stroke:var(--bg-elev);stroke-width:2"><title>${esc(labels[i])}: ${v.toLocaleString('es')} (${((v / total) * 100).toFixed(1)}%)</title></path>`;
+    out += `<path d="M${p(angle, r)} A${r},${r} 0 ${large} 1 ${p(end, r)} L${p(end, inner)} A${inner},${inner} 0 ${large} 0 ${p(angle, inner)}Z" style="fill:${COLORS[i % COLORS.length]};stroke:var(--bg-elev);stroke-width:2"><title>${esc(labels[i])}: ${v.toLocaleString(locale)} (${((v / total) * 100).toFixed(1)}%)</title></path>`;
     angle = end;
   });
   out += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--text)">${compact(total)}</text>`;

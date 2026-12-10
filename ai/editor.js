@@ -2,6 +2,7 @@
 
 import { api, aiParams, settings, hasApiKey } from './api.js';
 import { h, icon } from './util.js';
+import { t } from './i18n.js';
 
 const COPILOT_DELAY = 650;
 
@@ -68,7 +69,7 @@ function createCopilot(cm, app, onStatus) {
   let controller = null;
   let sequence = 0;
   const state = { ghost: null };
-  const hint = h('div', { class: 'ghost-hint hidden', html: `${icon('sparkles')}<span>Sugerencia IA · <kbd>Tab</kbd> aceptar · <kbd>Esc</kbd> descartar</span>` });
+  const hint = h('div', { class: 'ghost-hint hidden', html: `${icon('sparkles')}<span>${t('Sugerencia IA')} · <kbd>Tab</kbd> ${t('aceptar')} · <kbd>Esc</kbd> ${t('descartar')}</span>` });
   cm.getWrapperElement().parentNode.append(hint);
 
   function clear() {

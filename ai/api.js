@@ -1,6 +1,7 @@
 // Server API client and AI settings.
 
 import { store } from './util.js';
+import { t, translateMessage } from './i18n.js';
 
 export const config = JSON.parse(document.getElementById('pma-config').textContent);
 
@@ -27,7 +28,7 @@ export function hasApiKey() {
   return config.hasServerKey;
 }
 
-export const AI_DISABLED = 'La IA no está habilitada en este servidor. Pídele al administrador que configure la API key de Claude.';
+export const AI_DISABLED = t('La IA no está habilitada en este servidor. Pídele al administrador que configure la API key de Claude.');
 
 /**
  * Picks sensible default models from the list returned by Anthropic (newest first).
@@ -57,14 +58,14 @@ export async function api(action, payload = {}, { signal } = {}) {
   } catch {
     if (text.includes('login_form') || text.includes('pma_username')) {
       location.reload();
-      throw new Error('La sesión expiró.');
+      throw new Error(t('La sesión expiró.'));
     }
-    throw new Error(`Respuesta inesperada del servidor (HTTP ${response.status}).`);
+    throw new Error(t('Respuesta inesperada del servidor (HTTP {status}).', { status: response.status }));
   }
   if (!('ok' in json)) {
     location.reload();
-    throw new Error('La sesión expiró.');
+    throw new Error(t('La sesión expiró.'));
   }
-  if (!json.ok) throw new Error(json.error || 'Error desconocido');
+  if (!json.ok) throw new Error(translateMessage(json.error) || t('Error desconocido'));
   return json.data;
 }

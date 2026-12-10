@@ -4,8 +4,9 @@
 import { api } from './api.js';
 import { Grid } from './grid.js';
 import { h, icon, toast, modal, highlightSql, copyText } from './util.js';
+import { t } from './i18n.js';
 
-const TYPE_GROUPS = { Numeric: 'Numéricos', 'Date and time': 'Fecha y hora', String: 'Texto', Spatial: 'Espaciales' };
+const TYPE_GROUPS = { Numeric: t('Numéricos'), 'Date and time': t('Fecha y hora'), String: t('Texto'), Spatial: t('Espaciales') };
 
 let optionsPromise = null;
 export function structureOptions() {
@@ -19,7 +20,7 @@ async function buildSql(action, db, table, op, input) {
   return (await api(action, { db, table, op, input })).statements;
 }
 
-export function errorBox(message, title = 'Error de MySQL') {
+export function errorBox(message, title = t('Error de MySQL')) {
   return h('div', { class: 'message-box error', style: 'margin:0 0 12px' }, h('h4', { html: `${icon('alert')}${title}` }), h('div', {}, message));
 }
 
@@ -44,8 +45,8 @@ export function sqlText(statements) {
 }
 
 // Form dialog with a live preview of the SQL that will run.
-export function sqlForm({ action = 'structureSql', db = '', table = '', title, op, fields, collect, okLabel = 'Guardar', width = 640, onDone }) {
-  const preview = h('pre', { class: 'code sql-preview pending' }, 'Generando SQL…');
+export function sqlForm({ action = 'structureSql', db = '', table = '', title, op, fields, collect, okLabel = t('Guardar'), width = 640, onDone }) {
+  const preview = h('pre', { class: 'code sql-preview pending' }, t('Generando SQL…'));
   const errorSlot = h('div');
   let timer = null;
   let seq = 0;
@@ -73,9 +74,9 @@ export function sqlForm({ action = 'structureSql', db = '', table = '', title, o
   const dlg = modal({
     title,
     width,
-    body: h('div', {}, fields, errorSlot, h('div', { class: 'sql-label' }, 'SQL que se ejecutará'), preview),
+    body: h('div', {}, fields, errorSlot, h('div', { class: 'sql-label' }, t('SQL que se ejecutará')), preview),
     actions: [
-      { label: 'Cancelar' },
+      { label: t('Cancelar') },
       {
         label: okLabel,
         kind: 'primary',
@@ -104,7 +105,7 @@ export function sqlForm({ action = 'structureSql', db = '', table = '', title, o
 
 // Shows the SQL of a one-click operation and runs it after confirmation.
 // Pass `statements` to review SQL built on the client instead of asking the server.
-export async function sqlConfirm({ action = 'structureSql', db = '', table = '', op, input = {}, statements, title, message, danger = false, okLabel = 'Ejecutar', onDone }) {
+export async function sqlConfirm({ action = 'structureSql', db = '', table = '', op, input = {}, statements, title, message, danger = false, okLabel = t('Ejecutar'), onDone }) {
   if (!statements) {
     try {
       statements = await buildSql(action, db, table, op, input);
@@ -123,8 +124,8 @@ export async function sqlConfirm({ action = 'structureSql', db = '', table = '',
       errorSlot,
       h('pre', { class: 'code', html: highlightSql(sqlText(statements)) })),
     actions: [
-      { label: 'Copiar SQL', onClick: () => copyText(sqlText(statements)) },
-      { label: 'Cancelar' },
+      { label: t('Copiar SQL'), onClick: () => copyText(sqlText(statements)) },
+      { label: t('Cancelar') },
       {
         label: okLabel,
         kind: danger ? 'danger' : 'primary',
@@ -143,7 +144,7 @@ export async function sqlConfirm({ action = 'structureSql', db = '', table = '',
 // Read-only result set (e.g. CHECK TABLE output) in a dialog.
 export function resultModal(title, result) {
   const body = h('div', { class: 'results-body', style: 'height:auto;max-height:50vh' });
-  modal({ title, width: 760, body, actions: [{ label: 'Cerrar', kind: 'primary' }] });
+  modal({ title, width: 760, body, actions: [{ label: t('Cerrar'), kind: 'primary' }] });
   new Grid(body).setData({ columns: result.columns, rows: result.rows });
 }
 
@@ -196,8 +197,8 @@ export function checkList(values, checked = values) {
   const setAll = (on) => { boxes.forEach((b) => { b.box.checked = on; }); wrap.dispatchEvent(new Event('change', { bubbles: true })); };
   const wrap = h('div', { class: 'check-list' },
     h('div', { class: 'check-list-head' },
-      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => setAll(true) }, 'Todas'),
-      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => setAll(false) }, 'Ninguna')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => setAll(true) }, t('Todas')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => setAll(false) }, t('Ninguna'))),
     h('div', { class: 'check-list-items' }, boxes.map((b) => b.el)));
   wrap.read = () => boxes.filter((b) => b.box.checked).map((b) => b.box.value);
   return wrap;
@@ -218,21 +219,21 @@ export function typeOptions(options) {
       top.push({ value, label: value });
     }
   }
-  return [{ group: 'Más usados', options: top }, ...groups];
+  return [{ group: t('Más usados'), options: top }, ...groups];
 }
 
 export function engineOptions(options, emptyLabel) {
-  return [{ value: '', label: emptyLabel }, ...options.engines.map((e) => ({ value: e.name, label: e.name + (e.default ? ' (predeterminado)' : '') }))];
+  return [{ value: '', label: emptyLabel }, ...options.engines.map((e) => ({ value: e.name, label: e.name + (e.default ? ` (${t('predeterminado')})` : '') }))];
 }
 
 // Rows of "column [+ extra control]" with add/remove buttons.
 export function columnList(columnNames, rows, extra, addLabel) {
   const list = h('div', { class: 'col-list' });
   const addRow = (row = {}) => {
-    const name = select(opts(['', ...columnNames], { '': 'Elige columna…' }), row.name || '');
+    const name = select(opts(['', ...columnNames], { '': t('Elige columna…') }), row.name || '');
     const controls = extra ? extra(row) : {};
     const el = h('div', { class: 'col-list-row' }, name, ...Object.values(controls).map((c) => c.el || c),
-      h('button', { type: 'button', class: 'icon-btn', title: 'Quitar', html: icon('x'), onclick: () => { el.remove(); list.dispatchEvent(new Event('change', { bubbles: true })); } }));
+      h('button', { type: 'button', class: 'icon-btn', title: t('Quitar'), html: icon('x'), onclick: () => { el.remove(); list.dispatchEvent(new Event('change', { bubbles: true })); } }));
     el.read = () => ({ name: name.value, ...Object.fromEntries(Object.entries(controls).map(([k, c]) => [k, (c.box || c).value])) });
     el.controls = controls;
     list.append(el);

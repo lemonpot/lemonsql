@@ -4,13 +4,14 @@ import { api } from './api.js';
 import { createEditor } from './editor.js';
 import { sqlConfirm, errorBox } from './forms.js';
 import { h, icon, esc, toast, copyText, mod } from './util.js';
+import { t } from './i18n.js';
 
 export const OBJECT_TYPES = {
-  VIEW: { label: 'Vista', newLabel: 'Nueva vista', icon: 'view' },
-  TRIGGER: { label: 'Disparador', newLabel: 'Nuevo disparador', icon: 'zap' },
-  PROCEDURE: { label: 'Procedimiento', newLabel: 'Nuevo procedimiento', icon: 'routine' },
-  FUNCTION: { label: 'Función', newLabel: 'Nueva función', icon: 'function' },
-  EVENT: { label: 'Evento', newLabel: 'Nuevo evento', icon: 'clock' },
+  VIEW: { label: t('Vista'), newLabel: t('Nueva vista'), icon: 'view' },
+  TRIGGER: { label: t('Disparador'), newLabel: t('Nuevo disparador'), icon: 'zap' },
+  PROCEDURE: { label: t('Procedimiento'), newLabel: t('Nuevo procedimiento'), icon: 'routine' },
+  FUNCTION: { label: t('Función'), newLabel: t('Nueva función'), icon: 'function' },
+  EVENT: { label: t('Evento'), newLabel: t('Nuevo evento'), icon: 'clock' },
 };
 
 const q = (name) => '`' + String(name).replace(/`/g, '``') + '`';
@@ -69,16 +70,16 @@ export class ObjectTab {
 
   build(sql) {
     const runnable = this.objectType === 'PROCEDURE' || this.objectType === 'FUNCTION' || this.objectType === 'VIEW';
-    this.dropBtn = h('button', { type: 'button', class: 'btn btn-ghost danger-text', html: `${icon('trash')}Eliminar`, onclick: () => this.drop() });
-    this.runBtn = runnable ? h('button', { type: 'button', class: 'btn', html: `${icon('play')}${this.objectType === 'VIEW' ? 'Ver datos' : 'Ejecutar…'}`, onclick: () => this.run() }) : null;
-    this.reloadBtn = h('button', { type: 'button', class: 'icon-btn', title: 'Recargar definición', html: icon('refresh'), onclick: () => this.load(true) });
+    this.dropBtn = h('button', { type: 'button', class: 'btn btn-ghost danger-text', html: `${icon('trash')}${t('Eliminar')}`, onclick: () => this.drop() });
+    this.runBtn = runnable ? h('button', { type: 'button', class: 'btn', html: `${icon('play')}${this.objectType === 'VIEW' ? t('Ver datos') : t('Ejecutar…')}`, onclick: () => this.run() }) : null;
+    this.reloadBtn = h('button', { type: 'button', class: 'icon-btn', title: t('Recargar definición'), html: icon('refresh'), onclick: () => this.load(true) });
     const toolbar = h('div', { class: 'toolbar' },
-      h('button', { type: 'button', class: 'btn btn-primary', title: `Guardar (${mod}+S o ${mod}+Enter)`, html: `${icon('save')}Guardar <kbd>${mod}S</kbd>`, onclick: () => this.save() }),
+      h('button', { type: 'button', class: 'btn btn-primary', title: t('Guardar ({mod}+S o {mod}+Enter)', { mod }), html: `${icon('save')}${t('Guardar')} <kbd>${mod}S</kbd>`, onclick: () => this.save() }),
       this.runBtn,
-      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('copy')}Copiar SQL`, onclick: () => copyText(this.cm.getValue()) }),
+      h('button', { type: 'button', class: 'btn btn-ghost', html: `${icon('copy')}${t('Copiar SQL')}`, onclick: () => copyText(this.cm.getValue()) }),
       this.dropBtn,
       h('span', { class: 'flex' }),
-      h('span', { class: 'muted' }, 'Una sola sentencia CREATE, sin DELIMITER'),
+      h('span', { class: 'muted' }, t('Una sola sentencia CREATE, sin DELIMITER')),
       this.reloadBtn,
       h('span', { class: 'db-chip', html: icon(this.info.icon) + esc(`${this.info.label} · ${this.db}`) }));
 
@@ -116,14 +117,14 @@ export class ObjectTab {
         this.app.persist();
       }
     } catch (error) {
-      this.errorSlot.replaceChildren(errorBox(error.message, 'No se pudo cargar la definición'));
+      this.errorSlot.replaceChildren(errorBox(error.message, t('No se pudo cargar la definición')));
     }
   }
 
   async save() {
     if (this.saving) return;
     const sql = cleanSql(this.cm.getValue());
-    if (!sql) { toast('Escribe la sentencia CREATE.', 'info'); return; }
+    if (!sql) { toast(t('Escribe la sentencia CREATE.'), 'info'); return; }
     this.saving = true;
     this.errorSlot.replaceChildren();
     try {
@@ -135,17 +136,17 @@ export class ObjectTab {
         this.errorSlot.replaceChildren(errorBox(failed.error));
         if (failed.original) {
           this.errorSlot.append(h('div', { class: 'message-box error', style: 'margin:0 0 12px' },
-            h('h4', { html: `${icon('alert')}No se pudo restaurar la definición anterior` }),
-            h('div', {}, 'El objeto original se eliminó. Copia su definición para recrearlo.'),
-            h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', html: `${icon('copy')}Copiar definición original`, onclick: () => copyText(failed.original) }))));
+            h('h4', { html: `${icon('alert')}${t('No se pudo restaurar la definición anterior')}` }),
+            h('div', {}, t('El objeto original se eliminó. Copia su definición para recrearlo.')),
+            h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', html: `${icon('copy')}${t('Copiar definición original')}`, onclick: () => copyText(failed.original) }))));
         } else if (failed.restored) {
-          this.errorSlot.append(h('div', { class: 'muted', style: 'margin:0 0 12px' }, 'No se guardó nada: la definición anterior sigue activa.'));
+          this.errorSlot.append(h('div', { class: 'muted', style: 'margin:0 0 12px' }, t('No se guardó nada: la definición anterior sigue activa.')));
         }
         return;
       }
       const name = objectName(sql) || this.name;
-      if (this.name && name !== this.name && this.objectType === 'VIEW') toast(`La vista ${this.name} sigue existiendo; elimínala si ya no la necesitas.`, 'info', 6000);
-      toast(`Guardado: ${name}`, 'success');
+      if (this.name && name !== this.name && this.objectType === 'VIEW') toast(t('La vista {name} sigue existiendo; elimínala si ya no la necesitas.', { name: this.name }), 'info', 6000);
+      toast(t('Guardado: {name}', { name }), 'success');
       this.name = name;
       this.title = name;
       this.updateButtons();
@@ -167,15 +168,15 @@ export class ObjectTab {
     const sql = this.objectType === 'FUNCTION'
       ? `SELECT ${target}(${args}) AS resultado;`
       : `CALL ${target}(${args});` + (outs.length ? `\nSELECT ${outs.map((p) => '@' + p.name).join(', ')};` : '');
-    this.app.openQuery(sql, `Ejecutar ${this.name}`);
+    this.app.openQuery(sql, t('Ejecutar {name}', { name: this.name }));
   }
 
   drop() {
     sqlConfirm({
       db: this.db, op: 'dropObject', input: { type: this.objectType, name: this.name },
-      title: `Eliminar ${this.info.label.toLowerCase()} ${this.name}`, danger: true, okLabel: 'Eliminar',
+      title: t('Eliminar {type} {name}', { type: this.info.label.toLowerCase(), name: this.name }), danger: true, okLabel: t('Eliminar'),
       onDone: () => {
-        toast(`Eliminado: ${this.name}`, 'success');
+        toast(t('Eliminado: {name}', { name: this.name }), 'success');
         this.app.closeTab(this, true);
         this.app.refreshTables();
       },
